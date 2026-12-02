@@ -321,16 +321,17 @@ export function orbit(container, { center, items }) {
   el("path", { d: wobble(cx, cy, unknown, 3.2), class: "orbit-ring dashed" }, svg);
   el("text", { x: cx, y: cy - inner - 14, class: "orbit-note", "text-anchor": "middle" }, svg).textContent = "they win";
   el("text", { x: cx, y: cy - outer + 14, class: "orbit-note", "text-anchor": "middle" }, svg).textContent = "we win";
-  el("text", { x: cx, y: cy + unknown + 16, class: "orbit-note", "text-anchor": "middle" }, svg).textContent = "not met in deals yet";
+  el("text", { x: cx, y: cy + unknown + 16, class: "orbit-note", "text-anchor": "middle" }, svg).textContent = "not in the switching panel yet";
 
   el("circle", { cx, cy, r: 34, class: "orbit-core" }, svg);
   el("text", { x: cx, y: cy + 5, class: "orbit-core-label", "text-anchor": "middle" }, svg).textContent = center;
 
+  const biggest = Math.max(1, ...items.map((item) => item.size || 0));
   items.forEach((item, i) => {
     const angle = -Math.PI / 2 + 0.55 + (i * Math.PI * 2) / items.length;
     const r = item.closeness == null ? unknown : inner + 14 + item.closeness * (outer - inner - 14);
     const x = cx + r * Math.cos(angle), y = cy + r * Math.sin(angle);
-    const dot = 5 + Math.sqrt(item.size || 0) * 2.6;
+    const dot = 5 + Math.sqrt((item.size || 0) / biggest) * 13; // area follows the size
     const link = el("a", { href: item.href, class: "orbit-item" }, svg);
     link.style.setProperty("--c", item.color);
     el("line", { x1: cx, y1: cy, x2: x, y2: y, class: "orbit-tether" }, link);

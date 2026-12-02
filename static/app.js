@@ -1,10 +1,10 @@
-// Scout AI dashboard (guide Step 10), in the Confience brand.
+// Scout AI dashboard (guide Step 10): a portfolio concept for Sephora.
 // The story it tells: what competitors are doing → where it costs us → what we can do next.
 // Every text from the API goes in through textContent; only the summaries' Markdown is
 // rendered to HTML, by a renderer that escapes everything first.
 
 import { funnelShape, lineChart, orbit, SERIES, sparkline, stackedBars } from "./charts.js";
-import { DIMENSIONS, MYLIMS, PROFILES } from "./competitors.js";
+import { DIMENSIONS, PROFILES, US } from "./competitors.js";
 import { renderMarkdown } from "./markdown.js";
 
 const view = document.getElementById("view");
@@ -70,10 +70,12 @@ const label = (text) => text.replaceAll("_", " ");
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const hashFor = (name) => `#/competitors/${encodeURIComponent(name)}`;
 
+// Each competitor keeps one color everywhere: the one at its position in the competitors list.
+let competitorNames = [];
+
 function compColor(name) {
-  const known = ["kestrel", "orbis", "meridian", "halcyon", "nimbus"];
-  const key = name.split(" ")[0].toLowerCase();
-  return known.includes(key) ? `var(--c-${key})` : "var(--accent)";
+  const index = competitorNames.indexOf(name);
+  return index >= 0 ? `var(--c-${(index % 5) + 1})` : "var(--accent)";
 }
 
 function comp(name, linked = true) {
@@ -274,7 +276,7 @@ async function overview() {
     "p",
     { class: "story" },
     moves ? [mark(`${moves} new ${moves === 1 ? "move" : "moves"}`), " from competitors this week. "] : "A quiet week: no new competitor moves. ",
-    won + lost ? ["We won ", mark(`${won} of ${won + lost}`), ` head-to-head deals in ${deals.year} and lost `, mark(compactMoney(amountLost)), " to them. "] : "",
+    won + lost ? [`Of the shoppers who switched between us and a rival in ${deals.year}, `,mark(`${won} of ${won + lost}`), " chose us; the ones we lost spend ", mark(compactMoney(amountLost)), " a year on beauty. "] : "",
     proposed.length ? h("a", { href: "#/plays" }, `${proposed.length} ${proposed.length === 1 ? "play is" : "plays are"} waiting for you →`) : "Nothing is waiting for review.",
   );
   const orbitBox = h("div", { class: "orbit" });
@@ -331,12 +333,12 @@ async function overview() {
                   { class: "wl-bar", role: "img", "aria-label": `${c.won} won, ${c.lost} lost` },
                   c.won + c.lost ? [h("span", { class: "won", style: `flex:${c.won}` }), h("span", { class: "lost", style: `flex:${c.lost}` })] : null,
                 ),
-                h("span", { class: "row-sub" }, `${c.won} won, ${c.lost} lost, ${c.open} open · ${compactMoney(c.amount_lost)} lost`),
+                h("span", { class: "row-sub" }, `${c.won} won, ${c.lost} lost, ${c.open} shop both · ${compactMoney(c.amount_lost)}/yr lost`),
               ),
             ),
           ),
       )
-    : empty("No competitive deals loaded. Run scout load.");
+    : empty("No switching data loaded. Run scout load.");
 
   const latest = briefs[0];
   render(
@@ -347,13 +349,13 @@ async function overview() {
         "div",
         { class: "intro-text" },
         h("p", { class: "kicker" }, `Week of ${day(new Date().toISOString().slice(0, 10))}`),
-        h("h1", { class: "headline" }, "Where myLIMS stands ", h("em", {}, "against the market")),
+        h("h1", { class: "headline" }, "Where Sephora stands ", h("em", {}, "against its rivals")),
         story,
         h(
           "div",
           { class: "stats" },
-          stat(won + lost ? pct(won / (won + lost)) : "–", `win rate vs competitors`),
-          stat(int.format(open), "competitive deals open"),
+          stat(won + lost ? pct(won / (won + lost)) : "–", "of switchers chose us"),
+          stat(int.format(open), "shoppers shop at both"),
         ),
       ),
       orbitBox,
@@ -370,7 +372,7 @@ async function overview() {
       h(
         "div",
         {},
-        section("Where it costs us", `Deals against each competitor in ${deals.year}.`, null, costsUs),
+        section("Where it costs us", `Shoppers switching between us and each rival in ${deals.year}.`, null, costsUs),
         latest &&
           section(
             "Weekly briefing",
@@ -394,11 +396,11 @@ async function overview() {
   drawOrbit(orbitBox, competitors, deals);
 }
 
-// The landscape as an orbit around myLIMS: the closer a competitor sits, the more deals
-// it takes from us; the bigger its dot, the more deals are still open against it.
+// The landscape as an orbit around Sephora: the closer a rival sits, the more switching
+// shoppers it takes from us; the bigger its dot, the more shoppers shop at both.
 function drawOrbit(container, competitors, deals) {
   orbit(container, {
-    center: "myLIMS",
+    center: "Sephora",
     items: competitors.map((c) => {
       const d = deals.competitors.find((x) => x.competitor === c.name);
       const closed = d ? d.won + d.lost : 0;
@@ -408,7 +410,7 @@ function drawOrbit(container, competitors, deals) {
         // 0 = we always lose (inner ring), 1 = we always win; not met yet sits outside
         closeness: closed ? d.win_rate : null,
         size: d ? d.open : 0,
-        detail: d ? `${pct(d.win_rate)} won · ${d.open} open` : "No deals yet",
+        detail: d ? `${pct(d.win_rate)} won · ${d.open} shop both` : "Not in the panel yet",
         fresh: c.signals_last_7_days,
         href: hashFor(c.name),
       };
@@ -426,8 +428,8 @@ function competitorGrid(competitors, deals, recs) {
       { class: "comp-row comp-row-head" },
       h("span", {}, "Competitor"),
       h("span", { class: "why-col" }, "Why we watch them"),
-      h("span", { class: "num" }, "Win rate"),
-      h("span", { class: "num" }, "Open"),
+      h("span", { class: "num" }, "Switch-in"),
+      h("span", { class: "num" }, "Shop both"),
       h("span", { class: "num" }, "Plays"),
     ),
     competitors.map((c) => {
@@ -474,17 +476,17 @@ async function competitors(params, name) {
         "div",
         { class: "intro-text" },
         h("h1", { class: "headline" }, "Who we meet, ", h("em", {}, "and how it goes")),
-        h("p", { class: "story" }, "The closer a competitor orbits myLIMS, the more deals it takes from us. Bigger dots have more deals still open: that is where a battlecard pays off first."),
-        h("p", { class: "note" }, "Positioning comes from public research; deals and plays from Scout AI."),
+        h("p", { class: "story" }, "The closer a rival orbits Sephora, the more shoppers it takes from us. Bigger dots share more shoppers with us: that is where a battlecard pays off first."),
+        h("p", { class: "note" }, "Positioning comes from public research; switching data and plays from Scout AI."),
       ),
       orbitBox,
     ),
     competitorGrid(list, deals, recs),
     section(
       "Head-to-head",
-      `Deals closed in ${deals.year} where a competitor was involved, and deals open now.`,
+      `Shoppers in the ${deals.year} panel who switched between Sephora and a rival, and those who still shop at both.`,
       deals.years.length > 1 ? select("Year", deals.years.map((y) => [String(y), String(y)]).reverse(), String(deals.year), (v) => (location.hash = `#/competitors?year=${v}`)) : null,
-      deals.competitors.length ? chart : empty("No competitive deals loaded. Run scout load."),
+      deals.competitors.length ? chart : empty("No switching data loaded. Run scout load."),
       dataTable({
         sortKey: "lost",
         columns: [
@@ -496,22 +498,22 @@ async function competitors(params, name) {
             cell: (c) =>
               h("span", { class: "wl-bar inline", title: `${c.won} won, ${c.lost} lost` }, c.won + c.lost ? [h("span", { class: "won", style: `flex:${c.won}` }), h("span", { class: "lost", style: `flex:${c.lost}` })] : null),
           },
-          { key: "won", label: "Won", num: true },
-          { key: "lost", label: "Lost", num: true, bar: "--lost" },
-          { key: "win_rate", label: "Win rate", num: true, format: pct, bar: "--won" },
-          { key: "open", label: "Open now", num: true, bar: "--accent" },
-          { key: "amount_won", label: "Amount won", num: true, format: (v) => money.format(v) },
-          { key: "amount_lost", label: "Amount lost", num: true, format: (v) => money.format(v), bar: "--lost" },
+          { key: "won", label: "Won from", num: true },
+          { key: "lost", label: "Lost to", num: true, bar: "--lost" },
+          { key: "win_rate", label: "Switch-in rate", num: true, format: pct, bar: "--won" },
+          { key: "open", label: "Shop both", num: true, bar: "--accent" },
+          { key: "amount_won", label: "Spend won", num: true, format: (v) => money.format(v) },
+          { key: "amount_lost", label: "Spend lost", num: true, format: (v) => money.format(v), bar: "--lost" },
         ],
         rows: deals.competitors,
-        note: "Click a column to sort. Amounts count only deals with a known amount.",
+        note: "Click a column to sort. Spend is the shoppers' yearly beauty spend, counted when the panel knows it.",
       }),
     ),
   );
   drawOrbit(orbitBox, list, deals);
   if (deals.competitors.length)
     stackedBars(chart, {
-      title: `Deals closed in ${deals.year}`,
+      title: `Shoppers who switched in ${deals.year}`,
       segments: [
         { name: "Won", color: "--won" },
         { name: "Lost", color: "--lost" },
@@ -544,11 +546,11 @@ async function battlecard(name) {
     h(
       "table",
       { class: "vs" },
-      h("thead", {}, h("tr", {}, h("th", {}, ""), h("th", { class: "us" }, "myLIMS ", h("span", {}, "(us)")), h("th", {}, name))),
+      h("thead", {}, h("tr", {}, h("th", {}, ""), h("th", { class: "us" }, "Sephora ", h("span", {}, "(us)")), h("th", {}, name))),
       h(
         "tbody",
         {},
-        DIMENSIONS.map(([key, title]) => h("tr", { class: key === "weakness" ? "weak" : null }, h("th", {}, title), value(MYLIMS[key], "us"), value(profile[key]))),
+        DIMENSIONS.map(([key, title]) => h("tr", { class: key === "weakness" ? "weak" : null }, h("th", {}, title), value(US[key], "us"), value(profile[key]))),
       ),
     ),
   );
@@ -558,13 +560,13 @@ async function battlecard(name) {
         "div",
         { class: "tiles" },
         [
-          ["Win rate", pct(d.win_rate)],
+          ["Switch-in rate", pct(d.win_rate)],
           ["Won / lost", `${d.won} / ${d.lost}`],
-          ["Open now", int.format(d.open)],
-          ["Amount lost", compactMoney(d.amount_lost)],
+          ["Shop at both", int.format(d.open)],
+          ["Yearly spend lost", compactMoney(d.amount_lost)],
         ].map(([l, v]) => h("div", { class: "tile" }, h("div", { class: "label" }, l), h("div", { class: "value" }, v))),
       )
-    : empty(`No deals against ${name} in HubSpot yet.`);
+    : empty(`${name} is not in the switching panel yet.`);
 
   const timeline = signalsList.length
     ? h(
@@ -602,7 +604,7 @@ async function battlecard(name) {
         "div",
         { class: "bc-head" },
         h("div", { class: "bc-avatar", style: `--c:${color}` }, name.slice(0, 2)),
-        h("div", {}, h("h1", {}, `myLIMS vs ${name}`), h("div", { class: "meta" }, h("span", { class: "tag" }, c.tier === "top3" ? "Top 3" : "Watchlist"))),
+        h("div", {}, h("h1", {}, `Sephora vs ${name}`), h("div", { class: "meta" }, h("span", { class: "tag" }, c.tier === "top3" ? "Top 3" : "Watchlist"))),
       ),
       profile.why && h("p", { class: "lead" }, profile.why),
     ),
@@ -613,7 +615,7 @@ async function battlecard(name) {
       null,
       h("div", { class: "two-col" }, h("div", { class: "stack" }, plays.length ? plays.map(playCard) : empty(`No play mentions ${name} yet. Run scout recommend after new signals.`)), angles),
     ),
-    section("Where we meet them", `Deals in ${deals.year} with ${name} involved.`, null, dealTiles),
+    section("Where we meet them", `Shoppers switching between Sephora and ${name} in ${deals.year}.`, null, dealTiles),
     section("What they're doing", "Every meaningful change Scout AI found on their sites, newest first.", h("a", { class: "more", href: `#/signals?competitor=${encodeURIComponent(name)}&days=all` }, "Open in signals"), timeline),
   );
 }
@@ -730,7 +732,6 @@ function dryRun(result) {
   );
 }
 
-let competitorNames = [];
 
 function playCard(rec, rank) {
   const card = h("article", { class: "card play", id: `play-${rec.id}` });
@@ -858,7 +859,7 @@ async function funnel(params) {
     head(
       "Our numbers",
       "Funnel",
-      `${monthName(month)} against ${monthName(before)}. Leads and SQLs are not tracked yet, so the funnel starts at MQLs. Charts end at the latest month with Marketing spend, the last complete month of the exports.`,
+      `${monthName(month)} against ${monthName(before)}. The funnel follows shoppers from a loyalty sign-up to a first cart and a first order. Charts end at the latest month with Marketing spend, the last complete month of the exports.`,
     ),
     h(
       "div",
@@ -870,20 +871,20 @@ async function funnel(params) {
     h("div", { class: "charts-2" }, trend, trend2),
     section(
       `By ${by}`,
-      `Trend shows MQLs over the last ${periods.length} months. Arrows compare with ${monthName(before)}.`,
+      `Trend shows sign-ups over the last ${periods.length} months. Arrows compare with ${monthName(before)}.`,
       null,
       dataTable({
         sortKey: "mqls",
         columns: [
           { key: "name", label: capital(by) },
           { key: "trend", label: "Trend", spark: "trend" },
-          { key: "mqls", label: "MQLs", num: true, format: (v) => int.format(v), delta: "mqls_before", bar: "--series-1" },
-          { key: "opportunities", label: "Opportunities", num: true, format: (v) => int.format(v), delta: "opportunities_before", bar: "--series-5" },
-          { key: "deals_won", label: "Deals won", num: true, format: (v) => int.format(v), delta: "deals_won_before" },
-          { key: "conversion", label: "MQL to opp.", num: true, format: pct, delta: "conversion_before", bar: "--series-2" },
+          { key: "mqls", label: "Sign-ups", num: true, format: (v) => int.format(v), delta: "mqls_before", bar: "--series-1" },
+          { key: "opportunities", label: "Carts", num: true, format: (v) => int.format(v), delta: "opportunities_before", bar: "--series-5" },
+          { key: "deals_won", label: "New customers", num: true, format: (v) => int.format(v), delta: "deals_won_before" },
+          { key: "conversion", label: "Sign-up to cart", num: true, format: pct, delta: "conversion_before", bar: "--series-2" },
         ],
         rows,
-        note: by === "campaign" ? "Top 25 campaigns by MQLs in the month. Click a column to sort." : "Click a column to sort.",
+        note: by === "campaign" ? "Top 25 campaigns by sign-ups in the month. Click a column to sort." : "Click a column to sort.",
       }),
     ),
   );
@@ -891,24 +892,24 @@ async function funnel(params) {
     compare: `vs ${monthName(before).split(" ")[0]}`,
     format: (v) => int.format(v),
     stages: [
-      { name: "MQLs", value: sum(month, "mqls"), before: sum(before, "mqls") },
-      { name: "Opportunities", value: sum(month, "opportunities"), before: sum(before, "opportunities") },
-      { name: "Deals won", value: sum(month, "deals_won"), before: sum(before, "deals_won") },
+      { name: "Sign-ups", value: sum(month, "mqls"), before: sum(before, "mqls") },
+      { name: "Carts", value: sum(month, "opportunities"), before: sum(before, "opportunities") },
+      { name: "New customers", value: sum(month, "deals_won"), before: sum(before, "deals_won") },
     ],
   });
   const totalPeriods = totals.map((r) => r.period);
   lineChart(trend, {
-    title: "MQLs per month, all regions",
+    title: "Sign-ups per month, all regions",
     xLabels: totalPeriods.map(monthName),
-    series: [{ name: "MQLs", color: SERIES[0], values: totals.map((r) => r.mqls) }],
+    series: [{ name: "Sign-ups", color: SERIES[0], values: totals.map((r) => r.mqls) }],
     format: (v) => int.format(Math.round(v)),
   });
   lineChart(trend2, {
-    title: "Opportunities and deals won per month",
+    title: "Carts and new customers per month",
     xLabels: totalPeriods.map(monthName),
     series: [
-      { name: "Opportunities", color: SERIES[0], values: totals.map((r) => r.opportunities) },
-      { name: "Deals won", color: SERIES[1], values: totals.map((r) => r.deals_won) },
+      { name: "Carts", color: SERIES[0], values: totals.map((r) => r.opportunities) },
+      { name: "New customers", color: SERIES[1], values: totals.map((r) => r.deals_won) },
     ],
     format: (v) => int.format(Math.round(v)),
   });
@@ -918,8 +919,8 @@ async function funnel(params) {
 
 const METRICS = {
   spend: ["Spend", (v, axis) => (axis ? compactMoney(v) : money.format(v)), false],
-  cost_per_mql: ["Cost per MQL", (v) => money.format(v), true],
-  opportunities_per_1k: ["Opps per $1,000", (v) => v.toFixed(1), false],
+  cost_per_mql: ["Cost per sign-up", (v) => money.format(v), true],
+  opportunities_per_1k: ["Carts per $1,000", (v) => v.toFixed(1), false],
   cac: ["Marketing CAC", (v, axis) => (axis ? compactMoney(v) : money.format(v)), true],
 };
 
@@ -975,7 +976,7 @@ async function spend(params) {
     head(
       "Our numbers",
       "Spend per region",
-      "Spend is only known per region. Pipeline value per dollar needs opportunity amounts, which are not stored, so opportunities per $1,000 stand in for it. Marketing CAC is spend per deal won.",
+      "Spend is only known per region. Carts per $1,000 shows how much shopping intent each dollar buys; Marketing CAC is spend per new customer.",
     ),
     h(
       "div",
@@ -987,7 +988,7 @@ async function spend(params) {
       "div",
       { class: "tiles" },
       tile(`Spend, ${monthName(latest)}`, now.total, prev.total, (v) => money.format(v), null),
-      tile("Cost per MQL", now.perMql, prev.perMql, (v) => money.format(v), true),
+      tile("Cost per sign-up", now.perMql, prev.perMql, (v) => money.format(v), true),
       tile("Marketing CAC", now.cac, prev.cac, (v) => money.format(v), true),
     ),
     chart,
@@ -1001,15 +1002,15 @@ async function spend(params) {
           { key: "region_label", label: "Region", format: (v, row) => h("span", { class: "comp" }, h("span", { class: "dot", style: `--c:var(${colorOf(row.region)})` }), v) },
           { key: "trend", label: name, spark: "trend" },
           { key: "spend", label: "Spend", num: true, format: (v) => money.format(v), delta: "spend_before", neutral: true, bar: "--series-1" },
-          { key: "mqls", label: "MQLs", num: true, format: (v) => int.format(v) },
-          { key: "opportunities", label: "Opps", num: true, format: (v) => int.format(v) },
-          { key: "deals_won", label: "Won", num: true, format: (v) => int.format(v) },
-          { key: "cost_per_mql", label: "Cost per MQL", num: true, format: (v) => money.format(v), delta: "cost_per_mql_before", lowerIsBetter: true, bar: "--series-2" },
-          { key: "opportunities_per_1k", label: "Opps per $1k", num: true, format: (v) => v.toFixed(1), delta: "opportunities_per_1k_before" },
+          { key: "mqls", label: "Sign-ups", num: true, format: (v) => int.format(v) },
+          { key: "opportunities", label: "Carts", num: true, format: (v) => int.format(v) },
+          { key: "deals_won", label: "New cust.", num: true, format: (v) => int.format(v) },
+          { key: "cost_per_mql", label: "Cost per sign-up", num: true, format: (v) => money.format(v), delta: "cost_per_mql_before", lowerIsBetter: true, bar: "--series-2" },
+          { key: "opportunities_per_1k", label: "Carts per $1k", num: true, format: (v) => v.toFixed(1), delta: "opportunities_per_1k_before" },
           { key: "cac", label: "Marketing CAC", num: true, format: (v) => money.format(v), delta: "cac_before", lowerIsBetter: true, bar: "--lost" },
         ],
         rows: tableRows,
-        note: "A dash means the ratio has no denominator that month (no MQLs or no deals won). Click a column to sort.",
+        note: "A dash means the ratio has no denominator that month (no sign-ups or no new customers). Click a column to sort.",
       }),
     ),
   );
