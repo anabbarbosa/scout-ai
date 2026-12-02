@@ -28,7 +28,7 @@ function review(id, status) {
   if (status === "approved" && !data.approvals[id]) throw new Error(`no dry run stored for recommendation ${id}`);
   reviewed.set(id, status);
   if (status === "approved") return data.approvals[id];
-  return { recommendation: recommendation(rec), dry_run: true, clickup_task: null, hubspot_tags: [] };
+  return { recommendation: recommendation(rec), dry_run: true, task: null, campaign_tags: [] };
 }
 
 export async function staticApi(file, path, options = {}) {

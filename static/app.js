@@ -1,10 +1,10 @@
 // Scout AI dashboard (guide Step 10): a portfolio concept for Sephora.
-// The story it tells: what competitors are doing → where it costs us → what we can do next.
+// The story it tells: what rivals are doing → where it costs Sephora → what Sephora can do next.
 // Every text from the API goes in through textContent; only the summaries' Markdown is
 // rendered to HTML, by a renderer that escapes everything first.
 
 import { funnelShape, lineChart, orbit, SERIES, sparkline, stackedBars } from "./charts.js";
-import { DIMENSIONS, PROFILES, US } from "./competitors.js";
+import { DIMENSIONS, PROFILES, SEPHORA } from "./competitors.js";
 import { renderMarkdown } from "./markdown.js";
 
 const view = document.getElementById("view");
@@ -276,7 +276,7 @@ async function overview() {
     "p",
     { class: "story" },
     moves ? [mark(`${moves} new ${moves === 1 ? "move" : "moves"}`), " from competitors this week. "] : "A quiet week: no new competitor moves. ",
-    won + lost ? [`Of the shoppers who switched between us and a rival in ${deals.year}, `,mark(`${won} of ${won + lost}`), " chose us; the ones we lost spend ", mark(compactMoney(amountLost)), " a year on beauty. "] : "",
+    won + lost ? [`Of the shoppers who switched between Sephora and a rival in ${deals.year}, `,mark(`${won} of ${won + lost}`), " chose Sephora; the ones it lost spend ", mark(compactMoney(amountLost)), " a year on beauty. "] : "",
     proposed.length ? h("a", { href: "#/plays" }, `${proposed.length} ${proposed.length === 1 ? "play is" : "plays are"} waiting for you →`) : "Nothing is waiting for review.",
   );
   const orbitBox = h("div", { class: "orbit" });
@@ -354,7 +354,7 @@ async function overview() {
         h(
           "div",
           { class: "stats" },
-          stat(won + lost ? pct(won / (won + lost)) : "–", "of switchers chose us"),
+          stat(won + lost ? pct(won / (won + lost)) : "–", "of switchers chose Sephora"),
           stat(int.format(open), "shoppers shop at both"),
         ),
       ),
@@ -367,12 +367,12 @@ async function overview() {
         "div",
         {},
         section("What they're doing", null, h("a", { class: "more", href: "#/signals" }, "All signals"), theirMoves),
-        section("What we can do", "Plays waiting for approval, highest priority first.", h("a", { class: "more", href: "#/plays" }, "All plays"), ourPlays),
+        section("What Sephora can do", "Plays waiting for approval, highest priority first.", h("a", { class: "more", href: "#/plays" }, "All plays"), ourPlays),
       ),
       h(
         "div",
         {},
-        section("Where it costs us", `Shoppers switching between us and each rival in ${deals.year}.`, null, costsUs),
+        section("Where it costs Sephora", `Shoppers switching between Sephora and each rival in ${deals.year}.`, null, costsUs),
         latest &&
           section(
             "Weekly briefing",
@@ -397,7 +397,7 @@ async function overview() {
 }
 
 // The landscape as an orbit around Sephora: the closer a rival sits, the more switching
-// shoppers it takes from us; the bigger its dot, the more shoppers shop at both.
+// shoppers it takes from Sephora; the bigger its dot, the more shoppers shop at both.
 function drawOrbit(container, competitors, deals) {
   orbit(container, {
     center: "Sephora",
@@ -407,7 +407,7 @@ function drawOrbit(container, competitors, deals) {
       return {
         name: c.name,
         color: compColor(c.name),
-        // 0 = we always lose (inner ring), 1 = we always win; not met yet sits outside
+        // 0 = Sephora always loses (inner ring), 1 = always wins; not in the panel sits outside
         closeness: closed ? d.win_rate : null,
         size: d ? d.open : 0,
         detail: d ? `${pct(d.win_rate)} won · ${d.open} shop both` : "Not in the panel yet",
@@ -427,7 +427,7 @@ function competitorGrid(competitors, deals, recs) {
       "div",
       { class: "comp-row comp-row-head" },
       h("span", {}, "Competitor"),
-      h("span", { class: "why-col" }, "Why we watch them"),
+      h("span", { class: "why-col" }, "Why it matters"),
       h("span", { class: "num" }, "Switch-in"),
       h("span", { class: "num" }, "Shop both"),
       h("span", { class: "num" }, "Plays"),
@@ -475,8 +475,8 @@ async function competitors(params, name) {
       h(
         "div",
         { class: "intro-text" },
-        h("h1", { class: "headline" }, "Who we meet, ", h("em", {}, "and how it goes")),
-        h("p", { class: "story" }, "The closer a rival orbits Sephora, the more shoppers it takes from us. Bigger dots share more shoppers with us: that is where a battlecard pays off first."),
+        h("h1", { class: "headline" }, "Sephora's rivals, ", h("em", {}, "and how it fares")),
+        h("p", { class: "story" }, "The closer a rival orbits Sephora, the more shoppers it takes from Sephora. Bigger dots share more shoppers with Sephora: that is where a battlecard pays off first."),
         h("p", { class: "note" }, "Positioning comes from public research; switching data and plays from Scout AI."),
       ),
       orbitBox,
@@ -546,11 +546,11 @@ async function battlecard(name) {
     h(
       "table",
       { class: "vs" },
-      h("thead", {}, h("tr", {}, h("th", {}, ""), h("th", { class: "us" }, "Sephora ", h("span", {}, "(us)")), h("th", {}, name))),
+      h("thead", {}, h("tr", {}, h("th", {}, ""), h("th", { class: "us" }, "Sephora"), h("th", {}, name))),
       h(
         "tbody",
         {},
-        DIMENSIONS.map(([key, title]) => h("tr", { class: key === "weakness" ? "weak" : null }, h("th", {}, title), value(US[key], "us"), value(profile[key]))),
+        DIMENSIONS.map(([key, title]) => h("tr", { class: key === "weakness" ? "weak" : null }, h("th", {}, title), value(SEPHORA[key], "us"), value(profile[key]))),
       ),
     ),
   );
@@ -608,14 +608,14 @@ async function battlecard(name) {
       ),
       profile.why && h("p", { class: "lead" }, profile.why),
     ),
-    section("Them vs us", "Where we stand on each dimension. The last row is where to push.", null, vs),
+    section("Sephora vs them", "Where each stands on every dimension. The last row is where Sephora can push.", null, vs),
     section(
-      "What we can do",
+      "What Sephora can do",
       "Plays Scout AI proposed with evidence about this competitor, and angles to test.",
       null,
       h("div", { class: "two-col" }, h("div", { class: "stack" }, plays.length ? plays.map(playCard) : empty(`No play mentions ${name} yet. Run scout recommend after new signals.`)), angles),
     ),
-    section("Where we meet them", `Shoppers switching between Sephora and ${name} in ${deals.year}.`, null, dealTiles),
+    section("Where they compete", `Shoppers switching between Sephora and ${name} in ${deals.year}.`, null, dealTiles),
     section("What they're doing", "Every meaningful change Scout AI found on their sites, newest first.", h("a", { class: "more", href: `#/signals?competitor=${encodeURIComponent(name)}&days=all` }, "Open in signals"), timeline),
   );
 }
@@ -666,7 +666,7 @@ async function signals(params) {
                   h("div", { class: "meta" }, comp(s.competitor), h("span", { class: "chip" }, label(s.type))),
                   h("h3", { style: "margin-top:8px" }, link(s.url, s.title)),
                   h("p", {}, s.summary),
-                  s.relevance && h("div", { class: "why-box" }, h("strong", {}, "What it means for us: "), s.relevance),
+                  s.relevance && h("div", { class: "why-box" }, h("strong", {}, "What it means for Sephora: "), s.relevance),
                 ),
               ),
             ),
@@ -709,24 +709,24 @@ function evidenceList(evidence) {
 }
 
 function dryRun(result) {
-  const task = result.clickup_task;
+  const task = result.task;
   return h(
     "div",
     { class: "dry-run" },
-    h("div", { class: "dry-run-head" }, "Dry run · nothing was sent to ClickUp or HubSpot"),
+    h("div", { class: "dry-run-head" }, "Dry run · nothing was sent to a task board or a marketing platform"),
     h(
       "div",
       { class: "dry-run-body" },
-      h("div", { class: "meta" }, "ClickUp task that would be created"),
+      h("div", { class: "meta" }, "Task that would be created for the marketing team"),
       h("h3", {}, task.name),
       h("div", { class: "meta", style: "margin-top:6px" }, task.tags.map((t) => h("span", { class: "chip" }, t))),
-      h("pre", {}, task.markdown_description),
+      h("pre", {}, task.description),
       h(
         "p",
         { class: "note" },
-        result.hubspot_tags.length
-          ? `HubSpot campaigns that would be tagged: ${result.hubspot_tags.map((t) => `${t.campaign} (${t.tag})`).join("; ")}`
-          : "No campaign in the evidence: no HubSpot tag.",
+        result.campaign_tags.length
+          ? `Campaigns that would be tagged: ${result.campaign_tags.map((t) => `${t.campaign} (${t.tag})`).join("; ")}`
+          : "No campaign in the evidence: no campaign tag.",
       ),
     ),
   );
@@ -759,7 +759,7 @@ function playCard(rec, rank) {
             h("button", { class: "btn primary", onclick: () => review(r.id, "approved") }, "Approve and create task"),
             h("button", { class: "btn ghost-danger", onclick: () => review(r.id, "rejected") }, "Reject"),
           ),
-        result && result.clickup_task && dryRun(result),
+        result && result.task && dryRun(result),
       ),
     );
   };
@@ -789,7 +789,7 @@ async function plays(params) {
     head(
       "Act",
       "Plays",
-      "What we can do next, ranked by priority = impact × confidence ÷ (cost + effort), computed in code. Each cites evidence checked against stored data. Built on the synthetic demo data: they show how the system works, not what the business should do.",
+      "What Sephora's marketing team could do next, ranked by priority = impact × confidence ÷ (cost + effort), computed in code. Each cites evidence checked against stored data. Built on the synthetic demo data: they show how the system works, not what the business should do.",
     ),
     h(
       "div",
@@ -817,7 +817,7 @@ function previousMonth(iso) {
 
 async function funnel(params) {
   crumbs(["Funnel"]);
-  if (!meta.months.length) return render(head("Our numbers", "Funnel"), empty("No internal data. Run scout load."));
+  if (!meta.months.length) return render(head("Sephora's numbers", "Funnel"), empty("No internal data. Run scout load."));
   const month = params.get("month") || meta.latest_spend_month || meta.months.at(-1);
   const by = params.get("by") || "region";
   const before = previousMonth(month);
@@ -857,7 +857,7 @@ async function funnel(params) {
   const go = (changes) => (location.hash = `#/funnel${query({ month, by, ...changes })}`);
   render(
     head(
-      "Our numbers",
+      "Sephora's numbers",
       "Funnel",
       `${monthName(month)} against ${monthName(before)}. The funnel follows shoppers from a loyalty sign-up to a first cart and a first order. Charts end at the latest month with Marketing spend, the last complete month of the exports.`,
     ),
@@ -929,7 +929,7 @@ async function spend(params) {
   const metric = params.get("metric") || "cost_per_mql";
   const region = params.get("region") || "";
   const rows = await api(`/spend${query({ region })}`);
-  if (!rows.length) return render(head("Our numbers", "Spend per region"), empty("No Marketing spend loaded. Run scout load."));
+  if (!rows.length) return render(head("Sephora's numbers", "Spend per region"), empty("No Marketing spend loaded. Run scout load."));
   const periods = [...new Set(rows.map((r) => r.period))].sort();
   const regions = [...new Set(rows.map((r) => r.region))];
   const order = meta.regions.map((r) => r.value).filter((r) => regions.includes(r));
@@ -974,7 +974,7 @@ async function spend(params) {
 
   render(
     head(
-      "Our numbers",
+      "Sephora's numbers",
       "Spend per region",
       "Spend is only known per region. Carts per $1,000 shows how much shopping intent each dollar buys; Marketing CAC is spend per new customer.",
     ),
@@ -1038,7 +1038,7 @@ async function briefings(params) {
   const body = h("div", { class: "markdown" });
   body.innerHTML = renderMarkdown(summary.markdown); // escaped by the renderer
   render(
-    head("Act", "Weekly briefings", "Competitor moves, our numbers and the plays of the week, newest first."),
+    head("Act", "Weekly briefings", "Rival moves, Sephora's numbers and the plays of the week, newest first."),
     h(
       "div",
       { class: "split" },

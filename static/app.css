@@ -131,7 +131,7 @@ code { font-size: 0.9em; background: var(--surface-2); padding: 1px 5px; border-
 .app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
 .sidebar {
   position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
-  background: var(--brand-deep); color: #c6d6d6; padding: 16px 10px;
+  background: var(--brand-deep); color: #d8cfd0; padding: 16px 10px;
 }
 .brand { display: flex; align-items: center; gap: 9px; color: #fff; padding: 2px 8px 18px; }
 .brand:hover { text-decoration: none; }
@@ -140,12 +140,12 @@ code { font-size: 0.9em; background: var(--surface-2); padding: 1px 5px; border-
 .brand-mark .dot-b { fill: var(--sun); }
 .brand-text { display: flex; align-items: baseline; gap: 7px; }
 .brand-name { font-family: var(--display); font-weight: 600; font-size: 17px; letter-spacing: -0.02em; }
-.brand-product { font-size: 12px; color: #86a8aa; }
+.brand-product { font-size: 12px; color: var(--brand-light); }
 nav { display: flex; flex-direction: column; gap: 1px; }
-.nav-group { font-size: 12px; color: #6f9194; padding: 14px 10px 4px; }
+.nav-group { font-size: 12px; color: #8c8284; padding: 14px 10px 4px; }
 nav a {
   display: flex; align-items: center; gap: 9px; padding: 6px 10px; border-radius: 6px;
-  color: #b9cccc; font-size: 13.5px; font-weight: 500;
+  color: #cfc6c7; font-size: 13.5px; font-weight: 500;
 }
 nav a svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; opacity: 0.8; }
 nav a:hover { background: rgba(255, 255, 255, 0.05); color: #fff; text-decoration: none; }
@@ -153,8 +153,8 @@ nav a[aria-current="page"] { background: rgba(234, 166, 180, 0.14); color: #fff;
 nav a[aria-current="page"] svg { color: var(--brand-light); opacity: 1; }
 .badge, .count { margin-left: auto; font-size: 11px; font-weight: 600; line-height: 18px; min-width: 18px; text-align: center; border-radius: 9px; padding: 0 5px; }
 .badge { background: var(--sun); color: var(--brand-deep); }
-.count { color: #8fb0b2; }
-.sidebar-foot { margin-top: auto; padding: 12px 10px 0; font-size: 12px; color: #5f8285; }
+.count { color: #a89ea0; }
+.sidebar-foot { margin-top: auto; padding: 12px 10px 0; font-size: 12px; color: var(--brand-light); line-height: 1.5; }
 
 .shell { min-width: 0; display: flex; flex-direction: column; }
 .topbar {

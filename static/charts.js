@@ -314,13 +314,13 @@ export function orbit(container, { center, items }) {
   container.replaceChildren();
   const W = 460, H = 420, cx = W / 2, cy = H / 2;
   const inner = 70, outer = 165, unknown = 192;
-  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Competitors around ${center}: closer means we lose more deals to them` });
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Competitors around ${center}: closer means it takes more shoppers from the center` });
 
   el("path", { d: wobble(cx, cy, inner + 8, 1.3), class: "orbit-zone" }, svg);
   [[inner + 8, 1.3], [(inner + outer) / 2, 2.1], [outer, 0.4]].forEach(([r, s]) => el("path", { d: wobble(cx, cy, r, s), class: "orbit-ring" }, svg));
   el("path", { d: wobble(cx, cy, unknown, 3.2), class: "orbit-ring dashed" }, svg);
-  el("text", { x: cx, y: cy - inner - 14, class: "orbit-note", "text-anchor": "middle" }, svg).textContent = "they win";
-  el("text", { x: cx, y: cy - outer + 14, class: "orbit-note", "text-anchor": "middle" }, svg).textContent = "we win";
+  el("text", { x: cx, y: cy - inner - 14, class: "orbit-note", "text-anchor": "middle" }, svg).textContent = "rival wins";
+  el("text", { x: cx, y: cy - outer + 14, class: "orbit-note", "text-anchor": "middle" }, svg).textContent = `${center} wins`;
   el("text", { x: cx, y: cy + unknown + 16, class: "orbit-note", "text-anchor": "middle" }, svg).textContent = "not in the switching panel yet";
 
   el("circle", { cx, cy, r: 34, class: "orbit-core" }, svg);

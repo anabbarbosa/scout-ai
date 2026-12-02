@@ -9,10 +9,10 @@ export const DIMENSIONS = [
   ["markets", "Strong markets"],
   ["loyalty", "Loyalty program"],
   ["message", "Core message"],
-  ["weakness", "Where we can push"],
+  ["weakness", "Where Sephora can push"],
 ];
 
-export const US = {
+export const SEPHORA = {
   origin: "Paris, France (1970); part of LVMH since 1997",
   model: "Prestige multi-brand stores and e-commerce, plus its own Sephora Collection",
   markets: "Around 35 markets across the Americas, Europe, the Middle East and Asia",
