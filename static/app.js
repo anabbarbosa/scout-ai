@@ -70,10 +70,13 @@ const label = (text) => text.replaceAll("_", " ");
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const hashFor = (name) => `#/competitors/${encodeURIComponent(name)}`;
 
-// Each competitor keeps one color everywhere: the one at its position in the competitors list.
+// Each competitor keeps one color everywhere: its brand color when it has a distinctive one
+// (app.css, --c-<slug>), otherwise the palette color at its position in the competitors list.
 let competitorNames = [];
+const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 function compColor(name) {
+  if (PROFILES[name]) return `var(--c-${slug(name)})`;
   const index = competitorNames.indexOf(name);
   return index >= 0 ? `var(--c-${(index % 5) + 1})` : "var(--accent)";
 }
@@ -603,7 +606,9 @@ async function battlecard(name) {
       h(
         "div",
         { class: "bc-head" },
-        h("div", { class: "bc-avatar", style: `--c:${color}` }, name.slice(0, 2)),
+        profile.logo
+          ? h("div", { class: "bc-logo" }, h("img", { src: `static/brand/${profile.logo}`, alt: `${name} logo` }))
+          : h("div", { class: "bc-avatar", style: `--c:${color}` }, name.slice(0, 2)),
         h("div", {}, h("h1", {}, `Sephora vs ${name}`), h("div", { class: "meta" }, h("span", { class: "tag" }, c.tier === "top3" ? "Top 3" : "Watchlist"))),
       ),
       profile.why && h("p", { class: "lead" }, profile.why),

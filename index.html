@@ -46,7 +46,11 @@
     </aside>
     <div class="shell">
       <header class="topbar">
-        <div id="crumb" class="crumb"></div>
+        <div class="topbar-left">
+          <!-- Sephora logo: src/scout_ai/web/brand/sephora-logo.svg; hidden while the file is missing. -->
+          <img class="brand-logo" src="static/brand/sephora-logo.svg" alt="Sephora" onerror="this.remove()">
+          <div id="crumb" class="crumb"></div>
+        </div>
         <div class="banner" role="note" id="banner">Portfolio concept · synthetic internal data</div>
       </header>
       <main id="view" aria-live="polite"></main>

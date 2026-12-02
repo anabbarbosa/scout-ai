@@ -23,6 +23,7 @@ export const SEPHORA = {
 
 export const PROFILES = {
   "Ulta Beauty": {
+    logo: "ulta-beauty.svg", // official logo, from the brand's own website
     origin: "USA",
     model: "Mass to prestige under one roof, 600+ brands, with in-store salon services",
     markets: "USA (1,500+ locations); UK and Ireland through Space NK, a Mexico joint venture, a Middle East franchise",
@@ -36,6 +37,7 @@ export const PROFILES = {
     ],
   },
   Douglas: {
+    logo: "douglas.svg", // official logo, from the brand's own website
     origin: "Germany (1821)",
     model: "Omnichannel premium beauty: about 1,970 stores and online shops under DOUGLAS, Parfumdreams, NOCIBÉ and Niche Beauty",
     markets: "27 European countries; Germany, France, the Netherlands, Italy and Poland first",
@@ -49,6 +51,7 @@ export const PROFILES = {
     ],
   },
   MECCA: {
+    logo: "mecca.svg", // official logo, from the brand's own website
     origin: "Melbourne, Australia (1997)",
     model: "Prestige beauty stores and online",
     markets: "Australia and New Zealand",
@@ -62,6 +65,7 @@ export const PROFILES = {
     ],
   },
   "Space NK": {
+    logo: "space-nk.svg", // official logo, from the brand's own website
     origin: "UK; now part of Ulta Beauty",
     model: "Luxury beauty boutiques and online",
     markets: "UK and Ireland, with US and Netherlands sites",
@@ -72,6 +76,7 @@ export const PROFILES = {
     angles: ["Watch whether Ulta brings its loyalty model or brands to Space NK."],
   },
   LOOKFANTASTIC: {
+    logo: "lookfantastic.svg", // official logo, from the brand's own website
     origin: null,
     model: "Online-only beauty retailer",
     markets: "UK first (prices in £)",

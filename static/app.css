@@ -1,7 +1,7 @@
 /* Scout AI dashboard, portfolio concept for Sephora: black and porcelain with a rouge accent
    and a blush highlighter, drawn like a work tool: flat surfaces, hairline borders, lists
    instead of floating cards, color only where it carries meaning. No external fonts: it runs
-   offline. The brand appears as plain text; no Sephora logo or artwork is used. */
+   offline. Brand logos live in brand/, taken from each brand's own website. */
 :root {
   color-scheme: light;
   --brand-deep: #0d0c0c;
@@ -36,6 +36,13 @@
   --series-5: #e39aa7;
   --series-6: #3f7f74;
 
+  /* Rivals: brand colors where distinctive (Ulta's orange, Douglas Group's green-grey);
+     MECCA, Space NK and LOOKFANTASTIC are black-and-white brands, so they get distinct hues. */
+  --c-ulta-beauty: #f37830;
+  --c-douglas: #4d6561;
+  --c-mecca: #2f6f9f;
+  --c-space-nk: #b89422;
+  --c-lookfantastic: #3c8d6e;
   --c-1: #df6d2a;
   --c-2: #2f6f9f;
   --c-3: #3c8d6e;
@@ -74,6 +81,11 @@
     --series-4: #b49ae6;
     --series-5: #f2b8c4;
     --series-6: #6fbfae;
+    --c-ulta-beauty: #f68d52;
+    --c-douglas: #8fb3ad;
+    --c-mecca: #78aee0;
+    --c-space-nk: #e2c35a;
+    --c-lookfantastic: #6cc6a2;
     --c-1: #f39a5f;
     --c-2: #78aee0;
     --c-3: #6cc6a2;
@@ -108,6 +120,11 @@
   --series-4: #b49ae6;
   --series-5: #f2b8c4;
   --series-6: #6fbfae;
+  --c-ulta-beauty: #f68d52;
+  --c-douglas: #8fb3ad;
+  --c-mecca: #78aee0;
+  --c-space-nk: #e2c35a;
+  --c-lookfantastic: #6cc6a2;
   --c-1: #f39a5f;
   --c-2: #78aee0;
   --c-3: #6cc6a2;
@@ -162,6 +179,10 @@ nav a[aria-current="page"] svg { color: var(--brand-light); opacity: 1; }
   height: 48px; padding: 0 32px; border-bottom: 1px solid var(--border); background: var(--page);
   position: sticky; top: 0; z-index: 5;
 }
+.topbar-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.brand-logo { height: 14px; width: auto; display: block; padding-right: 14px; border-right: 1px solid var(--border); }
+:root[data-theme="dark"] .brand-logo { filter: invert(1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand-logo { filter: invert(1); } }
 .crumb { font-size: 13px; color: var(--ink-2); font-weight: 500; }
 .crumb a { color: var(--muted); }
 .crumb span + span::before { content: "›"; margin: 0 8px; color: var(--axis); }
@@ -286,6 +307,11 @@ a.comp-row:hover { background: var(--hover); text-decoration: none; }
 
 /* --- battlecard --- */
 .bc-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.bc-logo {
+  height: 52px; min-width: 52px; max-width: 170px; padding: 10px 14px; border-radius: 10px; flex: none;
+  display: grid; place-items: center; background: #fff; border: 1px solid var(--border);
+}
+.bc-logo img { max-height: 32px; max-width: 140px; width: auto; display: block; }
 .bc-avatar {
   width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; flex: none;
   background: var(--c); color: #fff; font-family: var(--display); font-weight: 600; font-size: 15px;
@@ -542,11 +568,21 @@ th.spark-cell { text-align: left; font-size: 12.5px; }
   .why-col { display: none; }
 }
 @media (max-width: 780px) {
-  .app { grid-template-columns: 1fr; }
-  .sidebar { position: sticky; z-index: 10; height: auto; flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px; }
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { position: sticky; z-index: 10; height: auto; min-width: 0; flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px; }
   .brand { padding: 0; }
   .brand-text { display: none; }
-  nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  nav { flex-direction: row; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .topbar-left { gap: 10px; }
+  .brand-logo { height: 12px; padding-right: 10px; }
+  .banner { white-space: normal; }
+  .bc-logo { height: 44px; padding: 8px 10px; }
+  .bc-logo img { max-height: 26px; max-width: 110px; }
+  .headline { font-size: 28px; }
+  .intro .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vs thead tr, .vs tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vs thead th:first-child { display: none; }
+  .vs tbody th { grid-column: 1 / -1; padding-bottom: 2px; border-bottom: 0; }
   nav a { white-space: nowrap; }
   .nav-group, .sidebar-foot { display: none; }
   .topbar { position: static; height: auto; padding: 8px 16px; }
