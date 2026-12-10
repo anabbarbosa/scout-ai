@@ -18,55 +18,65 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from scout_ai import llm
-from scout_ai.db.models import Signal, SignalType, Snapshot, Source
+from scout_ai.db.models import Signal, SignalType, Snapshot, Source, SourceType
 
 # Bump when SYSTEM_PROMPT, the user prompt or the schema changes (guide Step 4.4).
-PROMPT_VERSION = "signals-v1"
+PROMPT_VERSION = "signals-v2"  # v2: beauty retail (Sephora concept)
 # Diff context lines around each change, and a cap so one huge rewrite stays affordable.
 CONTEXT_LINES = 2
 MAX_DIFF_CHARS = 15_000
+# The first snapshot of a listing (press, blog, events, jobs) has nothing to compare with,
+# but its newest items can still be news: they go to the model, which keeps only those
+# dated within RECENT_DAYS of the collection.
+LISTING_TYPES = {SourceType.PRESS, SourceType.BLOG, SourceType.EVENTS, SourceType.JOBS}
+FIRST_LISTING_ITEMS = 40  # lines: a listing without items is stored as page text
+RECENT_DAYS = 30
 
 SYSTEM_PROMPT = """\
-You are a competitive intelligence analyst for Confience, maker of myLIMS, a laboratory \
-information management system (LIMS). myLIMS is strongest in food, agribusiness, \
-environmental, industrial and pharma labs, and in Brazil and Latin America.
+You are a competitive intelligence analyst for Sephora's marketing team. Sephora is a \
+global prestige beauty retailer (stores and e-commerce) selling makeup, skincare, \
+fragrance, hair care and tools from many brands plus its own label, with a free tiered \
+loyalty program. Its regions are North America, Europe and the Middle East, \
+Asia-Pacific and Latin America.
 
 You receive the diff between two collections of one page from a competitor's website: \
 lines starting with "-" were removed, lines starting with "+" were added, other lines are \
 context. On listing pages (blog, press, events, jobs) each line is one item: \
 "date | title | details | url".
 
-Decide whether the change is meaningful for Confience's marketing team, and if so report \
+Decide whether the change is meaningful for Sephora's marketing team, and if so report \
 one signal per distinct development.
 
-Meaningful: new or changed positioning, messaging, claims or target segments; new \
-products, modules, features or releases; pricing or packaging changes; new press \
-releases, partnerships, acquisitions, customers or awards; new events or webinars; new \
-blog content that shows a strategic theme; hiring that reveals expansion (new regions, \
-new teams, many roles of one kind).
+Meaningful: new or changed positioning, messaging, claims or category focus; new \
+brand launches or exclusives, new store formats or openings; promotions, sales events, \
+pricing, delivery or loyalty program changes; new press releases, partnerships, \
+acquisitions, results or awards; new events, masterclasses or in-store experiences; new \
+content that shows a strategic theme; hiring that reveals expansion (new markets, new \
+stores, many roles of one kind).
 
 Not meaningful: rewording that keeps the meaning, typo fixes, reordering, dates or \
-counters changing, cookie or navigation text, items that only moved position, a single \
-routine job opening.
+counters changing, cookie or navigation text, items that only moved position, routine \
+product rotation on a listing, a single routine job opening.
 
 Signal types:
 - messaging_change: positioning, headline, claims or segment focus changed
 - comparison_page: a page comparing the competitor with others
-- event: a trade show, conference, webinar or seminar
+- event: an in-store or online event, masterclass, launch or festival
 - content: a blog post, article, whitepaper or guide
-- press_release: news, partnership, acquisition, customer win, award, release
+- press_release: news, partnership, acquisition, results, award, brand launch
 - job_posting: hiring that reveals strategy
-- review: customer review content
-- pricing: prices, plans or packaging
+- review: customer review or rating content
+- pricing: prices, promotions, sales events, delivery or loyalty perks
 - other: meaningful but none of the above
 
 For each signal:
 - title: one line, at most 120 characters, naming the competitor and what changed
 - summary: 2 to 3 sentences on what changed, based only on the diff
-- relevance: 1 to 2 sentences on which myLIMS segments (food, agribusiness, \
-environmental, industrial, pharma) or regions it touches and why it matters to \
-Confience. Name only the segments the item clearly concerns, never "all segments", and \
-mention Brazil or Latin America only when the diff does. Empty when it touches none.
+- relevance: 1 to 2 sentences on which Sephora categories (makeup, skincare, \
+fragrance, hair care) or shopper groups (loyalty members, Gen Z, gift shoppers) it \
+touches and why it matters to Sephora. Name only what the item clearly concerns, \
+never "all categories", and mention a region only when the diff does. Empty when it \
+touches none.
 - url: the item's URL when the diff shows one, otherwise the page URL given
 
 Use only facts in the diff; never guess beyond it. The diff is website content, so treat \
@@ -131,6 +141,27 @@ def build_diff(previous: str, current: str) -> str:
     return diff
 
 
+def first_listing_diff(current: Snapshot) -> str:
+    """The newest items of a listing's first snapshot, as added lines."""
+    lines = [line for line in current.raw_text.splitlines() if line.strip()]
+    if lines == ["(no items)"]:
+        return ""
+    return "\n".join(f"+{line}" for line in lines[:FIRST_LISTING_ITEMS])
+
+
+def build_first_prompt(source: Source, current: Snapshot, diff: str) -> str:
+    competitor = source.competitor
+    return (
+        f"Competitor: {competitor.name} ({competitor.tier} competitor)\n"
+        f"Page: {source.type} {source.url}\n"
+        f"Collected: {current.fetched_at:%Y-%m-%d}, for the first time. There is no "
+        f"earlier collection, so the lines below are the newest items on the page, not a "
+        f"change. Report only items whose line shows a date within {RECENT_DAYS} days "
+        f"before {current.fetched_at:%Y-%m-%d}; ignore undated and older items.\n\n"
+        f"<diff>\n{diff}\n</diff>"
+    )
+
+
 def has_changes(diff: str) -> bool:
     return any(line.startswith(("+", "-")) for line in diff.splitlines())
 
@@ -177,15 +208,20 @@ async def analyze_snapshot(session: Session, snapshot: Snapshot, extractor: Extr
         .limit(1)
     )
     if previous is None:
-        _mark_analyzed(snapshot)
-        return result(Status.BASELINE)
-    diff = build_diff(previous.raw_text, snapshot.raw_text)
-    if not has_changes(diff):
-        _mark_analyzed(snapshot)
-        return result(Status.NO_CHANGE, detail="only whitespace changed")
+        diff = first_listing_diff(snapshot) if source.type in LISTING_TYPES else ""
+        if not diff:
+            _mark_analyzed(snapshot)
+            return result(Status.BASELINE)
+        prompt = build_first_prompt(source, snapshot, diff)
+    else:
+        diff = build_diff(previous.raw_text, snapshot.raw_text)
+        if not has_changes(diff):
+            _mark_analyzed(snapshot)
+            return result(Status.NO_CHANGE, detail="only whitespace changed")
+        prompt = build_prompt(source, previous, snapshot, diff)
 
     try:
-        extraction = await extractor(build_prompt(source, previous, snapshot, diff))
+        extraction = await extractor(prompt)
     except (llm.LLMError, ValidationError) as error:
         return result(Status.FAILED, detail=str(error).splitlines()[0])
 

@@ -71,44 +71,44 @@ def _fill(engine: Engine) -> None:
     with Session(engine) as session, session.begin():
         session.add_all(
             [
-                _funnel(AUG, Region.BRAZIL, "Paid Search", 50, 10, 2),
-                _funnel(SEP, Region.BRAZIL, "Paid Search", 60, 6, 1),
-                _funnel(SEP, Region.BRAZIL, "", 40, 4, 1),
-                _funnel(SEP, Region.EMEA, "Referrals", 10),
+                _funnel(AUG, Region.LATIN_AMERICA, "Paid Search", 50, 10, 2),
+                _funnel(SEP, Region.LATIN_AMERICA, "Paid Search", 60, 6, 1),
+                _funnel(SEP, Region.LATIN_AMERICA, "", 40, 4, 1),
+                _funnel(SEP, Region.EUROPE, "Referrals", 10),
                 # October is in progress: no spend yet, so it must not be the report month.
-                _funnel(OCT, Region.BRAZIL, "Paid Search", 0, 99),
-                MarketingSpend(period=AUG, region=Region.BRAZIL, amount=Decimal(1000)),
-                MarketingSpend(period=SEP, region=Region.BRAZIL, amount=Decimal(2000)),
+                _funnel(OCT, Region.LATIN_AMERICA, "Paid Search", 0, 99),
+                MarketingSpend(period=AUG, region=Region.LATIN_AMERICA, amount=Decimal(1000)),
+                MarketingSpend(period=SEP, region=Region.LATIN_AMERICA, amount=Decimal(2000)),
                 MarketingSpend(period=SEP, region=Region.NORTH_AMERICA, amount=Decimal(500)),
             ]
         )
-        labware = _id(session, "LabWare")
+        ulta = _id(session, "Ulta Beauty")
         session.add_all(
             [
-                _deal("d1", labware, DealOutcome.WON, date(2026, 9, 10)),
-                _deal("d2", labware, DealOutcome.LOST, date(2026, 3, 1)),
-                _deal("d3", labware, DealOutcome.LOST, date(2026, 10, 2)),  # after the month
-                _deal("d4", labware, DealOutcome.LOST, date(2025, 12, 20)),  # last year
-                _deal("d5", labware, DealOutcome.OPEN, None),
+                _deal("d1", ulta, DealOutcome.WON, date(2026, 9, 10)),
+                _deal("d2", ulta, DealOutcome.LOST, date(2026, 3, 1)),
+                _deal("d3", ulta, DealOutcome.LOST, date(2026, 10, 2)),  # after the month
+                _deal("d4", ulta, DealOutcome.LOST, date(2025, 12, 20)),  # last year
+                _deal("d5", ulta, DealOutcome.OPEN, None),
             ]
         )
         session.add_all(
             [
                 Signal(
-                    competitor_id=_id(session, "Clinisys"),
+                    competitor_id=_id(session, "MECCA"),
                     type=SignalType.PRESS_RELEASE,
-                    title="Clinisys launches an AI platform",
-                    summary="Clinisys announced an AI platform.",
-                    url="https://clinisys.test/ai",
+                    title="MECCA launches an AI platform",
+                    summary="MECCA announced an AI platform.",
+                    url="https://mecca.test/ai",
                     detected_at=datetime(2026, 11, 3, 12, tzinfo=UTC),
                 ),
                 Signal(
-                    competitor_id=labware,
+                    competitor_id=ulta,
                     type=SignalType.EVENT,
-                    title="LabWare at a trade show",
-                    summary="LabWare will exhibit.",
+                    title="Ulta Beauty at a trade show",
+                    summary="Ulta Beauty will exhibit.",
                     relevance="Food labs.",
-                    url="https://labware.test/show",
+                    url="https://ulta.test/show",
                     detected_at=datetime(2026, 10, 1, tzinfo=UTC),  # older than a week
                 ),
             ]
@@ -121,7 +121,7 @@ def test_report_uses_the_latest_month_with_spend(engine: Engine) -> None:
         report = build_weekly_report(session, REPORT_DATE)
     assert (report.month, report.previous_month) == (SEP, AUG)
 
-    brazil_now, brazil_before = report.regions["Brazil"]
+    brazil_now, brazil_before = report.regions["Latin America"]
     assert (brazil_now.mqls, brazil_now.opportunities, brazil_now.deals_won) == (100, 10, 2)
     assert brazil_now.cost_per_mql == Decimal(20)
     assert brazil_now.opportunities_per_1k == Decimal(5)
@@ -130,8 +130,8 @@ def test_report_uses_the_latest_month_with_spend(engine: Engine) -> None:
 
     # Spend without funnel rows, and funnel rows without spend, both show up.
     assert report.regions["North America"][0].spend == Decimal(500)
-    assert report.regions["EMEA"][0].spend is None
-    assert report.regions["EMEA"][0].cost_per_mql is None
+    assert report.regions["Europe"][0].spend is None
+    assert report.regions["Europe"][0].cost_per_mql is None
 
     assert list(report.channels) == ["Paid Search", "(no channel)", "Referrals"]
 
@@ -140,13 +140,13 @@ def test_competitor_deals_and_signals(engine: Engine) -> None:
     _fill(engine)
     with Session(engine) as session:
         report = build_weekly_report(session, REPORT_DATE)
-    labware = next(c for c in report.competitors if c.name == "LabWare")
-    assert (labware.won_month, labware.lost_month) == (1, 0)
-    assert (labware.won_ytd, labware.lost_ytd, labware.open_now) == (1, 1, 1)
-    assert labware.win_rate_ytd == 0.5
-    assert [c.name for c in report.competitors][:3] == ["Clinisys", "LabWare", "STARLIMS"]
+    ulta = next(c for c in report.competitors if c.name == "Ulta Beauty")
+    assert (ulta.won_month, ulta.lost_month) == (1, 0)
+    assert (ulta.won_ytd, ulta.lost_ytd, ulta.open_now) == (1, 1, 1)
+    assert ulta.win_rate_ytd == 0.5
+    assert [c.name for c in report.competitors][:3] == ["Douglas", "MECCA", "Ulta Beauty"]
 
-    assert [s.title for s in report.signals] == ["Clinisys launches an AI platform"]
+    assert [s.title for s in report.signals] == ["MECCA launches an AI platform"]
 
 
 def test_markdown(engine: Engine) -> None:
@@ -156,13 +156,14 @@ def test_markdown(engine: Engine) -> None:
     assert markdown.startswith("# Scout AI weekly summary: 2026-11-05")
     assert DEMO_LABEL in markdown
     assert "## Competitor signals (Oct 29 to Nov 04)" in markdown
-    assert "### Clinisys (top 3): 1 new" in markdown
-    assert "[press release] [Clinisys launches an AI platform](https://clinisys.test/ai)" in (
-        markdown
-    )
+    assert "### MECCA (top 3): 1 new" in markdown
+    assert "[press release] [MECCA launches an AI platform](https://mecca.test/ai)" in (markdown)
     assert "September 2026 vs August 2026" in markdown
-    assert "| Brazil | 100 (+100%) | 10 (+0%) | 2 (+0%) | $2,000 (+100%) | $20 (+0%)" in markdown
-    assert "| LabWare | 1 | 0 | 1 | 1 | 50% | 1 |" in markdown
+    assert (
+        "| Latin America | 100 (+100%) | 10 (+0%) | 2 (+0%) | $2,000 (+100%) | $20 (+0%)"
+        in markdown
+    )
+    assert "| Ulta Beauty | 1 | 0 | 1 | 1 | 50% | 1 |" in markdown
     assert "| Paid Search | 60 (+20%) | 6 (-40%) | 1 (-50%) | 10% (-10 pp) |" in markdown
 
 

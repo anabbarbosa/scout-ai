@@ -12,8 +12,6 @@ from scout_ai.db.session import get_engine
 def env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[pytest.MonkeyPatch]:
     """Point the settings at an empty tmp_path, ignoring any local .env."""
     monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv("HUBSPOT_TOKEN", raising=False)
-    monkeypatch.setenv("RAW_DATA_DIR", str(tmp_path / "raw"))
     monkeypatch.setenv("DEMO_DATA_DIR", str(tmp_path / "demo"))
     get_settings.cache_clear()
     get_engine.cache_clear()
@@ -27,7 +25,7 @@ def test_every_guide_command_is_registered() -> None:
         "db-setup",
         "collect",
         "analyze",
-        "fetch",
+        "demo",
         "load",
         "recommend",
         "approve",
@@ -43,20 +41,9 @@ def test_requires_a_command() -> None:
         main([])
 
 
-def test_fetch_requires_a_token(
-    env: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    assert main(["fetch"]) == 1
-    assert "HUBSPOT_TOKEN" in capsys.readouterr().err
-
-
-def test_fetch_requires_the_marketing_csvs(
-    env: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    env.setenv("HUBSPOT_TOKEN", "test-token")
-    get_settings.cache_clear()
-    assert main(["fetch"]) == 1
-    assert "Monthly MQL Cost Summary" in capsys.readouterr().err
+def test_demo_writes_the_dataset(env: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    assert main(["demo"]) == 0
+    assert (tmp_path / "demo" / "manifest.json").is_file()
 
 
 def test_load_reports_a_missing_dataset(

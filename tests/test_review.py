@@ -12,7 +12,7 @@ from scout_ai.config import get_settings
 from scout_ai.db.models import Campaign, Recommendation, RecommendationStatus
 from scout_ai.db.session import get_engine
 from scout_ai.db.setup import setup_database
-from scout_ai.review import CLICKUP_TAG, ReviewError, approve, reject
+from scout_ai.review import TASK_TAG, ReviewError, approve, reject
 
 
 @pytest.fixture
@@ -37,15 +37,15 @@ def _recommendation(engine: Engine) -> int:
         session.add_all([webinar, ads])
         session.flush()
         rec = Recommendation(
-            action="Publish a myLIMS vs LabWare page for food labs in Brazil",
+            action="Answer Ulta Beauty's rewards push with a skincare loyalty offer",
             evidence=[
                 {
                     "ref": "S1",
                     "kind": "signal",
-                    "label": "LabWare launches a food page",
-                    "fact": "2026-11-02 LabWare (top 3), messaging change: food page.",
-                    "note": "LabWare is targeting our strongest segment.",
-                    "url": "https://labware.test/food",
+                    "label": "Ulta Beauty launches a food page",
+                    "fact": "2026-11-02 Ulta Beauty (top 3), messaging change: food page.",
+                    "note": "Ulta Beauty is targeting our strongest segment.",
+                    "url": "https://ulta.test/food",
                     "records": {"signals": [1]},
                 },
                 {
@@ -75,12 +75,12 @@ def test_approve_builds_the_task_and_campaign_tags(engine: Engine) -> None:
         assert review.dry_run
         assert review.task is not None
         body = review.task.body()
-        assert body["name"] == "Publish a myLIMS vs LabWare page for food labs in Brazil"
-        assert body["tags"] == [CLICKUP_TAG, f"scout-ai-rec-{rec_id}"]
-        description = body["markdown_description"]
+        assert body["name"] == "Answer Ulta Beauty's rewards push with a skincare loyalty offer"
+        assert body["tags"] == [TASK_TAG, f"scout-ai-rec-{rec_id}"]
+        description = body["description"]
         assert "priority 3.00" in description
         assert "Impact 4/5 · Confidence 3/5 · Cost 2/5 · Effort 2/5" in description
-        assert "[LabWare launches a food page](https://labware.test/food)" in description
+        assert "[Ulta Beauty launches a food page](https://ulta.test/food)" in description
         assert "**Food Labs Webinar campaign**: Food labs answer our campaigns." in description
         assert "synthetic demo data" in description
         assert [(t.campaign, t.tag) for t in review.tags] == [
@@ -92,7 +92,7 @@ def test_approve_builds_the_task_and_campaign_tags(engine: Engine) -> None:
         rec = session.get(Recommendation, rec_id)
         assert rec is not None
         assert rec.status is RecommendationStatus.APPROVED
-        assert rec.clickup_task_id is None  # dry run: no real task
+        assert rec.task_id is None  # dry run: no real task
 
 
 def test_reject_and_review_only_once(engine: Engine) -> None:
@@ -120,7 +120,7 @@ def test_cli_approve_prints_the_dry_run(
     try:
         assert main(["approve", str(rec_id)]) == 0
         out = capsys.readouterr().out
-        assert "Dry run, ClickUp task that would be created:" in out
+        assert "Dry run, task that would be created:" in out
         assert f"Food Labs Webinar: scout-ai-rec-{rec_id}" in out
 
         assert main(["reject", str(rec_id)]) == 1

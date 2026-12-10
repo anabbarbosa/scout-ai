@@ -69,28 +69,33 @@ class DealOutcome(StrEnum):
 
 
 class Region(StrEnum):
-    """Sales regions, as used by HubSpot and the Marketing spend exports."""
+    """Sephora's regions, as used for the funnel and the Marketing spend."""
 
     NORTH_AMERICA = "north_america"
-    BRAZIL = "brazil"
-    LATAM = "latam"
-    EMEA = "emea"
-    APAC = "apac"
+    EUROPE = "europe"
+    MIDDLE_EAST = "middle_east"
+    ASIA_PACIFIC = "asia_pacific"
+    LATIN_AMERICA = "latin_america"
     OTHER = "other"
 
     @classmethod
     def from_label(cls, raw: str) -> Region:
-        """Map HubSpot's and the spend report's spellings ("NA", "North America", "BRAZIL")."""
+        """Map a CRM's or a spend report's spellings ("NA", "North America", "APAC")."""
         return _REGION_LABELS.get(raw.strip().lower(), cls.OTHER)
 
 
 _REGION_LABELS = {
     "north america": Region.NORTH_AMERICA,
     "na": Region.NORTH_AMERICA,
-    "brazil": Region.BRAZIL,
-    "latam": Region.LATAM,
-    "emea": Region.EMEA,
-    "apac": Region.APAC,
+    "europe": Region.EUROPE,
+    "eu": Region.EUROPE,
+    "middle east": Region.MIDDLE_EAST,
+    "me": Region.MIDDLE_EAST,
+    "asia-pacific": Region.ASIA_PACIFIC,
+    "asia pacific": Region.ASIA_PACIFIC,
+    "apac": Region.ASIA_PACIFIC,
+    "latin america": Region.LATIN_AMERICA,
+    "latam": Region.LATIN_AMERICA,
 }
 
 
@@ -196,7 +201,9 @@ class Signal(Base):
     type: Mapped[SignalType] = mapped_column(_enum(SignalType))
     title: Mapped[str] = mapped_column(String(300))
     summary: Mapped[str] = mapped_column(Text)
-    relevance: Mapped[str | None] = mapped_column(Text)  # relevance to myLIMS segments
+    relevance: Mapped[str | None] = mapped_column(
+        Text
+    )  # relevance to Sephora categories and shoppers
     url: Mapped[str] = mapped_column(String(1000))
     prompt_version: Mapped[str | None] = mapped_column(String(50))  # guide Step 4.4
     detected_at: Mapped[datetime] = _timestamp()
@@ -231,7 +238,7 @@ class DealCompetition(Base):
     __table_args__ = (UniqueConstraint("deal_id", "competitor_id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    deal_id: Mapped[str] = mapped_column(String(50), index=True)  # HubSpot deal ID
+    deal_id: Mapped[str] = mapped_column(String(50), index=True)  # panel shopper ID
     competitor_id: Mapped[int] = mapped_column(
         ForeignKey("competitors.id", ondelete="CASCADE"), index=True
     )
@@ -243,7 +250,7 @@ class DealCompetition(Base):
 
 
 class Campaign(Base):
-    """A marketing campaign seen in HubSpot: the closest thing to an "initiative" (Step 7)."""
+    """A marketing campaign: the closest thing to an "initiative" (Step 7)."""
 
     __tablename__ = "campaigns"
 
@@ -307,7 +314,7 @@ class Recommendation(Base):
     status: Mapped[RecommendationStatus] = mapped_column(
         _enum(RecommendationStatus), default=RecommendationStatus.PROPOSED, index=True
     )
-    clickup_task_id: Mapped[str | None] = mapped_column(String(50))
+    task_id: Mapped[str | None] = mapped_column(String(50))  # once a real task exists
     outcome: Mapped[str | None] = mapped_column(Text)  # measured effect after execution (Step 8)
     prompt_version: Mapped[str | None] = mapped_column(String(50))
     created_at: Mapped[datetime] = _timestamp()

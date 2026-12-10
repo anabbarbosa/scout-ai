@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-11-05T19:18:49+00:00",
-  "generator_version": "1",
+  "generated_at": "2026-12-02T21:43:53+00:00",
+  "generator_version": "2",
   "row_counts": {
-    "campaigns": 58,
-    "deals_competition": 46,
-    "funnel_metrics": 749,
-    "marketing_spend": 36
+    "campaigns": 22,
+    "deals_competition": 1161,
+    "funnel_metrics": 853,
+    "marketing_spend": 50
   },
   "seed": 42,
   "sha256": {
-    "campaigns": "90e4d4bb5cb76862e2cb75383e9a2c09c1b9d306bbaa5fea2b6385e3c50e4fe6",
-    "deals_competition": "108dd2204981c9c4a7da3d7fc2f7d198c8421bb44b1b760f572b7dfddf8adaf5",
-    "funnel_metrics": "cb3c35612548da448d95f3fe5ba1be7a3475c37bf7a411f8cc8ab2cfe5479e06",
-    "marketing_spend": "2405dba7defc0ec98b6999fab7d4bce69ebdbc28b583d4a9a7851de886b4ecd9"
+    "campaigns": "263ada6de918b5065324122b91fab4273f8caaa77cff0ba7ab8e8c138d38a220",
+    "deals_competition": "de3e2501289449a76c238c1baf1eb7d038bf6fcf963d338216719056d81c5a07",
+    "funnel_metrics": "c2de28ea0c730d01789ddea07df43c08305102ad6f1f16dd85b1395be0e722cd",
+    "marketing_spend": "30d2fa661bf7507f8c7110573d25e4256bff3a121cde4d9f92d40b74410ff5c2"
   }
 }

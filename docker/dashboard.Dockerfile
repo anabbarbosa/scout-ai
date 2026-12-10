@@ -1,6 +1,6 @@
 # Web dashboard and its API (guide Step 10). Built from the repository root by compose.yml:
 #   docker compose -f docker/compose.yml up -d --build
-# Needs only DATABASE_URL: no LLM, HubSpot or ClickUp credentials.
+# Needs only DATABASE_URL: no LLM credentials.
 FROM python:3.14-slim
 
 WORKDIR /app

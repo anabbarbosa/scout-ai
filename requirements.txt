@@ -10,9 +10,8 @@ sqlalchemy>=2.0.44
 alembic>=1.17.0
 psycopg[binary]>=3.2.10  # PostgreSQL driver; SQLite needs no extra package
 
-# Demo dataset (guide Step 5): Parquet files and synthetic names
+# Demo dataset (guide Step 5): Parquet files
 pyarrow>=26.0.0
-faker>=40.43.0
 
 # Config and validation
 pydantic>=2.12.0

@@ -36,7 +36,7 @@ ROWS: dict[str, list[dict[str, Any]]] = {
     "funnel_metrics": [
         {
             "period": date(2026, 1, 1),
-            "region": "brazil",
+            "region": "latin_america",
             "channel": "Paid Search",
             "campaign": "Campanha Aurora",
             "leads": 120,
@@ -48,7 +48,7 @@ ROWS: dict[str, list[dict[str, Any]]] = {
         },
         {
             "period": date(2026, 2, 1),
-            "region": "emea",
+            "region": "europe",
             "channel": "Organic",
             "campaign": "",
             "leads": 30,
@@ -62,14 +62,14 @@ ROWS: dict[str, list[dict[str, Any]]] = {
     "deals_competition": [
         {
             "deal_id": "demo-0001",
-            "competitor": "LabWare",
+            "competitor": "Ulta Beauty",
             "outcome": "won",
             "amount": Decimal("42000.00"),
             "closed_at": date(2026, 3, 15),
         },
         {
             "deal_id": "demo-0002",
-            "competitor": "STARLIMS",
+            "competitor": "Douglas",
             "outcome": "open",
             "amount": None,
             "closed_at": None,
@@ -84,8 +84,8 @@ ROWS: dict[str, list[dict[str, Any]]] = {
         },
     ],
     "marketing_spend": [
-        {"period": date(2026, 1, 1), "region": "brazil", "amount": Decimal("8000.00")},
-        {"period": date(2026, 1, 1), "region": "emea", "amount": Decimal("5500.25")},
+        {"period": date(2026, 1, 1), "region": "latin_america", "amount": Decimal("8000.00")},
+        {"period": date(2026, 1, 1), "region": "europe", "amount": Decimal("5500.25")},
     ],
 }
 
@@ -178,7 +178,7 @@ def test_loads_rows_and_values(engine: Engine, dataset: Path) -> None:
     data = contents(engine)
     assert data["funnel_metrics"][0] == (
         date(2026, 1, 1),
-        Region.BRAZIL,
+        Region.LATIN_AMERICA,
         "Paid Search",
         "Campanha Aurora",
         120,
@@ -191,20 +191,20 @@ def test_loads_rows_and_values(engine: Engine, dataset: Path) -> None:
     assert data["deals_competition"] == [
         (
             "demo-0001",
-            "LabWare",
-            competitor_id(engine, "LabWare"),
+            "Ulta Beauty",
+            competitor_id(engine, "Ulta Beauty"),
             DealOutcome.WON,
             Decimal("42000.00"),
             date(2026, 3, 15),
         ),
-        ("demo-0002", "STARLIMS", competitor_id(engine, "STARLIMS"), DealOutcome.OPEN, None, None),
+        ("demo-0002", "Douglas", competitor_id(engine, "Douglas"), DealOutcome.OPEN, None, None),
     ]
     assert data["campaigns"] == [
         ("Campanha Aurora", "Paid Search", date(2026, 1, 5), date(2026, 1, 28))
     ]
     assert data["marketing_spend"] == [
-        (date(2026, 1, 1), Region.BRAZIL, Decimal("8000.00")),
-        (date(2026, 1, 1), Region.EMEA, Decimal("5500.25")),
+        (date(2026, 1, 1), Region.EUROPE, Decimal("5500.25")),
+        (date(2026, 1, 1), Region.LATIN_AMERICA, Decimal("8000.00")),
     ]
 
 
@@ -217,12 +217,14 @@ def test_loading_twice_gives_same_contents(engine: Engine, dataset: Path) -> Non
 
 def test_existing_rows_are_replaced(engine: Engine, dataset: Path) -> None:
     with Session(engine) as session, session.begin():
-        session.add(MarketingSpend(period=date(2020, 1, 1), region=Region.APAC, amount=Decimal(1)))
+        session.add(
+            MarketingSpend(period=date(2020, 1, 1), region=Region.ASIA_PACIFIC, amount=Decimal(1))
+        )
         session.add(Campaign(name="Old campaign", channel="Email"))
         session.add(
             DealCompetition(
                 deal_id="old-1",
-                competitor_id=competitor_id(engine, "Clinisys"),
+                competitor_id=competitor_id(engine, "MECCA"),
                 outcome=DealOutcome.LOST,
             )
         )

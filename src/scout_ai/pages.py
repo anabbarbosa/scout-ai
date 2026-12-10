@@ -20,7 +20,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-from scout_ai.aliases import mask
 from scout_ai.api import WEB_DIR, _recommendation, create_app
 from scout_ai.review import approve
 
@@ -49,7 +48,7 @@ def build_snapshot(engine: Engine) -> dict[str, Any]:
         "recommendations": recommendations,
         "notifications": [get(f"/notifications/{n['id']}") for n in get("/notifications")],
         "approvals": {
-            str(rec["id"]): mask(dry_run_approval(engine, rec["id"]))
+            str(rec["id"]): dry_run_approval(engine, rec["id"])
             for rec in recommendations
             if rec["status"] == "proposed"
         },
@@ -63,8 +62,8 @@ def dry_run_approval(engine: Engine, recommendation_id: int) -> dict[str, Any]:
         answer = {
             "recommendation": _recommendation(result.recommendation),
             "dry_run": result.dry_run,
-            "clickup_task": result.task.body() if result.task else None,
-            "hubspot_tags": [{"campaign": t.campaign, "tag": t.tag} for t in result.tags],
+            "task": result.task.body() if result.task else None,
+            "campaign_tags": [{"campaign": t.campaign, "tag": t.tag} for t in result.tags],
         }
         session.rollback()
     return answer

@@ -14,13 +14,9 @@ class Settings(BaseSettings):
 
     claude_code_oauth_token: SecretStr | None = None
 
-    hubspot_token: SecretStr | None = None
-
-    # Synthetic demo dataset (guide Step 5): same seed + same input = same files
+    # Synthetic demo dataset (guide Step 5): same seed = same files
     demo_seed: int = 42
     demo_data_dir: str = "data/demo"
-    # Marketing CSV exports read by `scout fetch`; they hold personal data, never commit them
-    raw_data_dir: str = "data/raw"
 
     # Competitor collectors (guide Step 3). The first word is the robots.txt product token;
     # add a contact (URL or team email) so site owners can reach us.

@@ -47,15 +47,15 @@ def client(engine: Engine) -> TestClient:
 
 def _fill(engine: Engine) -> None:
     with Session(engine) as session, session.begin():
-        labware = session.scalar(select(Competitor).where(Competitor.name == "LabWare"))
-        assert labware is not None
+        ulta = session.scalar(select(Competitor).where(Competitor.name == "Ulta Beauty"))
+        assert ulta is not None
         campaign = Campaign(name="Food Labs Webinar", channel="Events")
         session.add_all(
             [
                 campaign,
                 FunnelMetric(
                     period=SEP,
-                    region=Region.BRAZIL,
+                    region=Region.LATIN_AMERICA,
                     channel="Events",
                     campaign="Food Labs Webinar",
                     mqls=40,
@@ -64,7 +64,7 @@ def _fill(engine: Engine) -> None:
                 ),
                 FunnelMetric(
                     period=SEP,
-                    region=Region.LATAM,
+                    region=Region.MIDDLE_EAST,
                     channel="Paid Search",
                     campaign="",
                     mqls=10,
@@ -72,34 +72,34 @@ def _fill(engine: Engine) -> None:
                 ),
                 FunnelMetric(
                     period=AUG,
-                    region=Region.BRAZIL,
+                    region=Region.LATIN_AMERICA,
                     channel="Events",
                     campaign="Food Labs Webinar",
                     mqls=20,
                     opportunities=2,
                 ),
-                MarketingSpend(period=SEP, region=Region.BRAZIL, amount=Decimal(2000)),
-                MarketingSpend(period=AUG, region=Region.BRAZIL, amount=Decimal(1000)),
+                MarketingSpend(period=SEP, region=Region.LATIN_AMERICA, amount=Decimal(2000)),
+                MarketingSpend(period=AUG, region=Region.LATIN_AMERICA, amount=Decimal(1000)),
                 DealCompetition(
                     deal_id="demo-1",
-                    competitor=labware,
+                    competitor=ulta,
                     outcome=DealOutcome.WON,
                     amount=Decimal(10000),
                     closed_at=date(2026, 9, 10),
                 ),
                 DealCompetition(
                     deal_id="demo-2",
-                    competitor=labware,
+                    competitor=ulta,
                     outcome=DealOutcome.LOST,
                     closed_at=date(2026, 9, 12),
                 ),
-                DealCompetition(deal_id="demo-3", competitor=labware, outcome=DealOutcome.OPEN),
+                DealCompetition(deal_id="demo-3", competitor=ulta, outcome=DealOutcome.OPEN),
                 Signal(
-                    competitor=labware,
+                    competitor=ulta,
                     type=SignalType.EVENT,
-                    title="LabWare food webinar",
+                    title="Ulta Beauty food webinar",
                     summary="A webinar for food labs.",
-                    url="https://labware.test/webinar",
+                    url="https://ulta.test/webinar",
                     detected_at=datetime(2026, 11, 2, tzinfo=UTC),
                 ),
                 WeeklySummary(
@@ -113,7 +113,7 @@ def _fill(engine: Engine) -> None:
         session.flush()
         session.add(
             Recommendation(
-                action="Invite food labs to a myLIMS webinar",
+                action="Invite loyalty members to a fragrance masterclass",
                 evidence=[
                     {
                         "ref": "K1",
@@ -144,23 +144,22 @@ def test_meta_lists_months_and_the_banner(client: TestClient) -> None:
     meta = client.get("/api/meta").json()
     assert meta["months"] == ["2026-08-01", "2026-09-01"]
     assert meta["latest_spend_month"] == "2026-09-01"
-    assert meta["banner"].startswith("Synthetic demo data")
+    assert meta["banner"].startswith("Portfolio concept")
 
 
 def test_signals_filter_by_competitor_and_type(client: TestClient) -> None:
-    [signal] = client.get("/api/signals", params={"competitor": "Kestrel LIMS"}).json()
-    assert signal["title"] == "Kestrel LIMS food webinar"
-    assert signal["competitor"] == "Kestrel LIMS"
-    assert signal["url"] is None  # a link to the competitor's own site would name it
-    assert client.get("/api/signals", params={"competitor": "Orbis LIMS"}).json() == []
+    [signal] = client.get("/api/signals", params={"competitor": "Ulta Beauty"}).json()
+    assert signal["competitor"] == "Ulta Beauty"
+    assert signal["url"] == "https://ulta.test/webinar"
+    assert client.get("/api/signals", params={"competitor": "Douglas"}).json() == []
     assert client.get("/api/signals", params={"type": "pricing"}).json() == []
     assert client.get("/api/signals", params={"since": "2026-11-03"}).json() == []
 
 
 def test_funnel_groups_by_month_and_dimension(client: TestClient) -> None:
     rows = client.get("/api/funnel", params={"by": "region", "from": "2026-09-01"}).json()
-    assert [(r["group"], r["mqls"]) for r in rows] == [("Brazil", 40), ("Latam", 10)]
-    rows = client.get("/api/funnel", params={"by": "campaign", "region": "brazil"}).json()
+    assert [(r["group"], r["mqls"]) for r in rows] == [("Latin America", 40), ("Middle East", 10)]
+    rows = client.get("/api/funnel", params={"by": "campaign", "region": "latin_america"}).json()
     assert [(r["period"], r["group"]) for r in rows] == [
         ("2026-08-01", "Food Labs Webinar"),
         ("2026-09-01", "Food Labs Webinar"),
@@ -172,8 +171,8 @@ def test_funnel_groups_by_month_and_dimension(client: TestClient) -> None:
 def test_spend_has_cost_metrics_per_region(client: TestClient) -> None:
     rows = client.get("/api/spend").json()
     assert [(r["period"], r["region"]) for r in rows] == [
-        ("2026-08-01", "brazil"),
-        ("2026-09-01", "brazil"),
+        ("2026-08-01", "latin_america"),
+        ("2026-09-01", "latin_america"),
     ]
     sep = rows[1]
     assert sep["cost_per_mql"] == 50.0
@@ -191,11 +190,11 @@ def test_campaigns_and_competitive_deals(client: TestClient) -> None:
     )
     deals = client.get("/api/deals/competition").json()
     assert deals["year"] == 2026
-    [labware] = deals["competitors"]
-    assert labware["competitor"] == "Kestrel LIMS"
-    assert (labware["won"], labware["lost"], labware["open"]) == (1, 1, 1)
-    assert labware["win_rate"] == 0.5
-    assert labware["amount_won"] == 10000.0
+    [ulta] = deals["competitors"]
+    assert ulta["competitor"] == "Ulta Beauty"
+    assert (ulta["won"], ulta["lost"], ulta["open"]) == (1, 1, 1)
+    assert ulta["win_rate"] == 0.5
+    assert ulta["amount_won"] == 10000.0
 
 
 def test_approving_returns_the_dry_run_and_is_stored(client: TestClient, engine: Engine) -> None:
@@ -205,8 +204,8 @@ def test_approving_returns_the_dry_run_and_is_stored(client: TestClient, engine:
     body = response.json()
     assert body["dry_run"] is True
     assert body["recommendation"]["status"] == "approved"
-    assert body["clickup_task"]["name"] == "Invite food labs to a myLIMS webinar"
-    assert body["hubspot_tags"] == [
+    assert body["task"]["name"] == "Invite loyalty members to a fragrance masterclass"
+    assert body["campaign_tags"] == [
         {"campaign": "Food Labs Webinar", "tag": f"scout-ai-rec-{rec['id']}"}
     ]
     with Session(engine) as session:
@@ -250,7 +249,7 @@ def test_pages_builds_a_static_copy_without_saving_approvals(
     assert proposed and sorted(map(int, snapshot["approvals"])) == sorted(proposed)
     approval = snapshot["approvals"][str(proposed[0])]
     assert approval["recommendation"]["status"] == "approved"
-    assert approval["clickup_task"]["name"]
+    assert approval["task"]["name"]
     with Session(engine) as session:  # the dry run was rolled back
         statuses = set(session.scalars(select(Recommendation.status)))
     assert RecommendationStatus.APPROVED not in statuses
