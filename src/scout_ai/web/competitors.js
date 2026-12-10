@@ -1,85 +1,89 @@
-// Positioning research per competitor, from README §3 (public research, not collected data).
-// Fields left null were not researched: the battlecard says so instead of guessing.
-// "angles" are hypotheses for Marketing to test, derived from the same research.
+// Positioning per competitor for the battlecards (README §3). Facts come from the rivals'
+// own public pages, read on 2026-12-02; fields left null were not verified, and the
+// battlecard says so instead of guessing. "weakness" and "angles" are hypotheses for
+// Marketing to test, not findings.
 
 export const DIMENSIONS = [
   ["origin", "Origin"],
   ["model", "Model"],
-  ["segments", "Strong segments"],
-  ["brazil", "Brazil presence"],
+  ["markets", "Strong markets"],
+  ["loyalty", "Loyalty program"],
   ["message", "Core message"],
-  ["weakness", "Exploitable weakness"],
+  ["weakness", "Where Sephora can push"],
 ];
 
-export const MYLIMS = {
-  origin: "Labsoft, Jundiaí, Brazil (2002); part of Confience (STG group) since June 2025",
-  model: "Cloud LIMS",
-  segments: "Food, agribusiness, environmental, industrial, Latam",
-  brazil: "Strong, local team",
-  message: "Usability, Latam leadership, global ambition",
-  weakness: "Confience brand still new after the acquisition",
+export const SEPHORA = {
+  origin: "Paris, France (1970); part of LVMH since 1997",
+  model: "Prestige multi-brand stores and e-commerce, plus its own Sephora Collection",
+  markets: "Around 35 markets across the Americas, Europe, the Middle East and Asia",
+  loyalty: "Free, tiered by yearly spend; names and perks vary by market",
+  message: "Prestige beauty, discovery and community",
+  weakness: "Prestige price points; no salon services in most stores",
 };
 
-// Keyed by the fictional names the API answers with (scout_ai/aliases.py). Details that
-// would identify the real company (founding year, owners, product names, links) are left out.
 export const PROFILES = {
-  "Kestrel LIMS": {
-    origin: "USA, decades in the market",
-    model: "Enterprise, highly configurable",
-    segments: "Pharma, government, regulated manufacturing",
-    brazil: "Through integrators",
-    message: "Functional depth and compliance",
-    weakness: "Complex, costly implementation",
-    why: "The global enterprise benchmark, strong in highly regulated environments. This is who we win or lose large accounts against.",
+  "Ulta Beauty": {
+    logo: "ulta-beauty.svg", // official logo, from the brand's own website
+    origin: "USA",
+    model: "Mass to prestige under one roof, 600+ brands, with in-store salon services",
+    markets: "USA (1,500+ locations); UK and Ireland through Space NK, a Mexico joint venture, a Middle East franchise",
+    loyalty: "Ulta Beauty Rewards: Member, Platinum (from $500 a year), Diamond (from $1,200); 1 to 1.5 points per $1",
+    message: "The largest specialty beauty retailer in the U.S.; “the rewardiest program in beauty”",
+    weakness: "A mass-heavy assortment next to prestige brands",
+    why: "Sephora's direct rival in the U.S. and the one that takes the most switching shoppers in the panel. It now owns Space NK, so its moves reach the UK too.",
     angles: [
-      "Lead with usability and a cloud model against a heavy, costly enterprise implementation.",
-      "In Brazil, contrast our local team with delivery through integrators.",
+      "Answer the points-based loyalty pitch with what points cannot buy: early access, events and prestige exclusives.",
+      "Lead with prestige exclusives and expert advice where Ulta's mix leans mass.",
     ],
   },
-  "Orbis LIMS": {
-    origin: "Owned by private equity",
-    model: null,
-    segments: "Regulated clinical and pharma labs",
-    brazil: null,
+  Douglas: {
+    logo: "douglas.svg", // official logo, from the brand's own website
+    origin: "Germany (1821)",
+    model: "Omnichannel premium beauty: about 1,970 stores and online shops under DOUGLAS, Parfumdreams, NOCIBÉ and Niche Beauty",
+    markets: "27 European countries; Germany, France, the Netherlands, Italy and Poland first",
+    loyalty: "Beauty Card, with more than 64 million members",
+    message: "The leading omnichannel premium beauty destination in Europe",
+    weakness: "Several banners and country sites to keep consistent",
+    why: "Sephora's main rival in Europe, with a loyalty base few retailers can match.",
+    angles: [
+      "Win Beauty Card members over with exclusives and services rather than discounts.",
+      "In France, where NOCIBÉ competes head-on, lead with Sephora's home-market heritage.",
+    ],
+  },
+  MECCA: {
+    logo: "mecca.svg", // official logo, from the brand's own website
+    origin: "Melbourne, Australia (1997)",
+    model: "Prestige beauty stores and online",
+    markets: "Australia and New Zealand",
+    loyalty: "Beauty Loop, tiered by yearly spend, with gifts, “Insider Access” to launches and event invitations",
+    message: "Australasia's largest prestige beauty retailer; “embolden through beauty”",
+    weakness: "Two markets only, so global brand launches can reach Sephora first",
+    why: "Sephora's main rival in Australia and New Zealand, with a loyalty program built on access and events.",
+    angles: [
+      "Bring global launches and exclusives to Australia first, where MECCA's Insider Access is the hook.",
+      "Match its event-led loyalty with Sephora's own in-store experiences.",
+    ],
+  },
+  "Space NK": {
+    logo: "space-nk.svg", // official logo, from the brand's own website
+    origin: "UK; now part of Ulta Beauty",
+    model: "Luxury beauty boutiques and online",
+    markets: "UK and Ireland, with US and Netherlands sites",
+    loyalty: "N.DULGE: 1 point per £1 and a reward every 100 points; Deluxe tier from £1,000 a year",
     message: null,
     weakness: null,
-    why: "It shows up in HubSpot deals, and Confience already runs a comparison page against it: an active campaign target.",
-    angles: ["Keep our comparison page fed with proof points from deals we win against it."],
+    why: "A luxury niche in the UK and Ireland. Now owned by Ulta, so its moves may preview Ulta's in Europe.",
+    angles: ["Watch whether Ulta brings its loyalty model or brands to Space NK."],
   },
-  "Meridian Lab Systems": {
-    origin: "UK/USA; a portfolio built from acquisitions",
-    model: "Laboratory platform (LIS + LIMS)",
-    segments: "Clinical/diagnostics, environmental, public health, agriculture",
-    brazil: "To be confirmed",
-    message: "Scale and portfolio breadth",
-    weakness: "Integrating many acquired products",
-    why: "Its environmental LIMS covers environmental, water quality, public health and agriculture labs: direct overlap with myLIMS segments. Not in HubSpot deals yet.",
-    angles: [
-      "Position one product built for food, agro and environmental labs against a portfolio assembled from acquisitions.",
-      "Watch HubSpot for the first deal against it.",
-    ],
-  },
-  "Halcyon LIMS": {
-    origin: "USA, decades in the market",
-    model: "Integrated platform (LIMS + ELN + data), cloud-oriented",
-    segments: "Life sciences, pharma",
-    brazil: "Growing (local acquisitions, partner)",
-    message: "Integrated, award-winning platform",
-    weakness: "Lower public review rating, few reviews",
-    why: "The most active competitor in our home market (local acquisitions and a Brazilian sales partner), but its site blocks automated collection, so it stays on the watchlist.",
-    angles: [
-      "Defend Brazil and Latam with local customer stories and a team in the market since 2002.",
-      "Lean on reviews and references, where its public rating is weaker.",
-    ],
-  },
-  "Nimbus LIMS": {
+  LOOKFANTASTIC: {
+    logo: "lookfantastic.svg", // official logo, from the brand's own website
     origin: null,
-    model: "Low-cost SaaS, per-user pricing",
-    segments: "Small labs (2–50 people)",
-    brazil: null,
-    message: null,
-    weakness: null,
-    why: "A threat in the entry-level segment, not in enterprise accounts.",
-    angles: ["Answer on value and room to grow for small labs, not on price."],
+    model: "Online-only beauty retailer",
+    markets: "UK first (prices in £)",
+    loyalty: "Paid membership: LF Beauty Plus+",
+    message: "Offers and free standard delivery over £25",
+    weakness: "No stores for testing, advice or services",
+    why: "A large online rival that competes on offers and delivery.",
+    angles: ["Answer on value with testing, advice and same-day options it cannot give online."],
   },
 };

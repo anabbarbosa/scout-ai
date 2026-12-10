@@ -42,7 +42,7 @@ def test_setup_creates_schema_and_seeds(engine: Engine) -> None:
     with Session(engine) as session:
         tiers = {c.name: c.tier for c in session.scalars(select(Competitor))}
     top3 = {name for name, tier in tiers.items() if tier is CompetitorTier.TOP3}
-    assert top3 == {"LabWare", "STARLIMS", "Clinisys"}
+    assert top3 == {"Ulta Beauty", "Douglas", "MECCA"}
 
 
 def test_setup_is_idempotent(engine: Engine, sqlite_url: str) -> None:

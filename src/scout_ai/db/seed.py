@@ -1,4 +1,7 @@
-"""Seed the monitored competitors and their sources (README §3). Safe to run repeatedly."""
+"""Seed the monitored competitors and their sources (README §3). Safe to run repeatedly.
+
+Competitors no longer listed here are removed with their sources, snapshots and signals.
+"""
 
 from dataclasses import dataclass, field
 
@@ -17,111 +20,83 @@ class SeedCompetitor:
 
 
 W, M = Frequency.WEEKLY, Frequency.MONTHLY
-CLINISYS = "https://www.clinisys.com/int/en"
+MECCA = "https://www.mecca.com/en-au"
 
-# URLs checked on 2026-10-23; jobs, segment, events and news pages on 2026-11-05. Top 3
-# sources are collected weekly, watchlist ones monthly. Segment pages cover the myLIMS
-# segments: food, environmental/water, agribusiness, chemical/industrial and pharma.
-# STARLIMS jobs are on ADP Workforce Now (JavaScript only): not listed.
-# Top 3 changed on 2026-11-05 (README §3): STARLIMS replaced Clinisys because it shows up in
-# HubSpot deals, then Clinisys replaced LabVantage because LabVantage cannot be collected:
-# labvantage.com and Business Wire answer 403 to bots (robots.txt included) and Google
-# News disallows its RSS. LabVantage's homepage stays listed, so `scout collect` reports
-# `blocked` until the site lets bots in.
+# Sephora's rivals for the portfolio concept (README §3). Every URL was fetched on
+# 2026-12-02 with the collector's user agent: status 200, allowed by robots.txt, and the
+# useful text is in the HTML. Top 3 sources are collected weekly, watchlist ones monthly.
+# Left out: boots.com and douglas.de answer 403 to bots (Douglas's corporate site is open);
+# Nordstrom renders with JavaScript only; Ulta's and MECCA's job lists are JavaScript-only
+# (MECCA's openings live on Workday); Ulta's new-arrivals page is close to MAX_BYTES; its
+# investor page repeats the press feed.
+# MECCA's robots.txt asks for a 10-second crawl delay, which the client honours.
 COMPETITORS = [
     SeedCompetitor(
-        "LabVantage",
-        "https://www.labvantage.com/",
-        CompetitorTier.WATCHLIST,
-        [(SourceType.HOMEPAGE, "https://www.labvantage.com/", M)],
-    ),
-    SeedCompetitor(
-        "LabWare",
-        "https://www.labware.com/",
+        "Ulta Beauty",
+        "https://www.ulta.com/",
         CompetitorTier.TOP3,
         [
-            (SourceType.HOMEPAGE, "https://www.labware.com/", W),
-            (SourceType.BLOG, "https://www.labware.com/blog", W),
-            (SourceType.EVENTS, "https://www.labware.com/events", W),
-            (SourceType.EVENTS, "https://www.labware.com/events/tradeshows", W),
-            (SourceType.EVENTS, "https://www.labware.com/events/webinars-seminars", W),
-            # News posts are also in the blog feed, but this keeps them typed as press.
-            (SourceType.PRESS, "https://www.labware.com/blog/tag/news", W),
-            (SourceType.JOBS, "https://www.labware.com/about/careers", W),
-            *(
-                (SourceType.SEGMENT_PAGE, f"https://www.labware.com/industries/{slug}", W)
-                for slug in (
-                    "food-beverage",
-                    "water-environmental",
-                    "pharmaceutical",
-                    "process-chemical",
-                )
-            ),
+            (SourceType.HOMEPAGE, "https://www.ulta.com/", W),
+            (SourceType.PRESS, "https://www.ulta.com/investor/news-events/press-releases/rss", W),
+            (SourceType.PRICING, "https://www.ulta.com/promotion/all", W),
+            (SourceType.PRICING, "https://www.ulta.com/rewards/all", W),
+            (SourceType.EVENTS, "https://www.ulta.com/beautyservices/store-events", W),
         ],
     ),
     SeedCompetitor(
-        "Clinisys",
-        "https://www.clinisys.com/",
+        "Douglas",
+        "https://douglas.group/en",
         CompetitorTier.TOP3,
         [
-            (SourceType.HOMEPAGE, "https://www.clinisys.com/int/en", W),
-            # Teamtailor job board feed: title, department and countries of each opening
-            (SourceType.JOBS, "https://careers.clinisys.com/jobs.rss", W),
-            (SourceType.PRESS, f"{CLINISYS}/news-events/category/news/", W),
-            (SourceType.BLOG, f"{CLINISYS}/news-events/category/insight/", W),
-            (SourceType.EVENTS, f"{CLINISYS}/news-events/category/events/", W),
-            *(
-                (SourceType.SEGMENT_PAGE, f"{CLINISYS}/clinisys-laboratory-solution/{slug}/", W)
-                for slug in (
-                    "clinisys-food-beverage-laboratory",
-                    "clinisys-environmental-laboratory",
-                    "clinisys-water-quality-laboratory",
-                    "clinisys-crop-sciences-laboratory",
-                    "clinisys-contract-services-laboratory",
-                )
-            ),
+            (SourceType.HOMEPAGE, "https://douglas.group/en", W),
+            (SourceType.PRESS, "https://douglas.group/en/newsroom/press-releases", W),
+            (SourceType.PRESS, "https://douglas.group/en/investors/financial-news", W),
+            (SourceType.SEGMENT_PAGE, "https://douglas.group/en/about-us", W),
         ],
     ),
     SeedCompetitor(
-        "STARLIMS",
-        "https://www.starlims.com/",
+        "MECCA",
+        "https://www.mecca.com/en-au/",
         CompetitorTier.TOP3,
         [
-            (SourceType.HOMEPAGE, "https://www.starlims.com/", W),
-            # The resource library filters by category in the browser: the server returns
-            # every category (news, blogs, product updates) at this URL. There is no events
-            # page (/events/ redirects to the homepage) and robots.txt disallows /feed/.
-            (SourceType.PRESS, "https://www.starlims.com/resources/?taxonomy=category%3Anews", W),
-            (SourceType.PRICING, "https://www.starlims.com/pricing/", W),
-            *(
-                (SourceType.SEGMENT_PAGE, f"https://www.starlims.com/{slug}/", W)
-                for slug in (
-                    "food-and-beverage",
-                    "environmental-sciences",
-                    "agrochemical",
-                    "chemical",
-                    "life-sciences",
-                )
-            ),
+            (SourceType.HOMEPAGE, f"{MECCA}/", W),
+            (SourceType.PRESS, f"{MECCA}/about-mecca/newsroom/", W),
+            (SourceType.SEGMENT_PAGE, f"{MECCA}/new/", W),
+            (SourceType.PRICING, f"{MECCA}/beauty-loop/", W),
         ],
     ),
     SeedCompetitor(
-        "CloudLIMS",
-        "https://cloudlims.com/",
+        "Space NK",
+        "https://www.spacenk.com/uk/home",
         CompetitorTier.WATCHLIST,
         [
-            (SourceType.HOMEPAGE, "https://cloudlims.com/", M),
-            (SourceType.BLOG, "https://cloudlims.com/blog/", M),
-            (SourceType.PRESS, "https://cloudlims.com/news/", M),
-            (SourceType.PRICING, "https://cloudlims.com/lims-software-pricing/", M),
-            (SourceType.JOBS, "https://cloudlims.com/careers/openings/", M),
+            (SourceType.HOMEPAGE, "https://www.spacenk.com/uk/home", M),
+            (SourceType.SEGMENT_PAGE, "https://www.spacenk.com/uk/new", M),
+            (SourceType.PRICING, "https://www.spacenk.com/uk/offers", M),
+            (SourceType.PRICING, "https://www.spacenk.com/uk/NDULGE.html", M),
+        ],
+    ),
+    SeedCompetitor(
+        "LOOKFANTASTIC",
+        "https://www.lookfantastic.com/",
+        CompetitorTier.WATCHLIST,
+        [
+            (SourceType.HOMEPAGE, "https://www.lookfantastic.com/", M),
+            (SourceType.PRICING, "https://www.lookfantastic.com/c/beauty-plus/hub/", M),
+            (SourceType.PRICING, "https://www.lookfantastic.com/c/health-beauty/offers/", M),
         ],
     ),
 ]
 
 
 def seed(session: Session) -> None:
-    """Insert missing competitors and sources; existing rows are updated in place."""
+    """Insert missing competitors and sources; existing rows are updated in place.
+
+    Competitors and sources that are no longer listed are deleted, with what hangs off them.
+    """
+    listed = {item.name for item in COMPETITORS}
+    for old in session.scalars(select(Competitor).where(Competitor.name.not_in(listed))):
+        session.delete(old)
     for item in COMPETITORS:
         competitor = session.scalar(select(Competitor).where(Competitor.name == item.name))
         if competitor is None:
@@ -138,4 +113,8 @@ def seed(session: Session) -> None:
                 competitor.sources.append(source)
             source.type = source_type
             source.frequency = frequency
+        urls = {url for _, url, _ in item.sources}
+        for source in list(competitor.sources):
+            if source.url not in urls:
+                competitor.sources.remove(source)
     session.flush()

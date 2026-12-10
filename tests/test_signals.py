@@ -45,7 +45,7 @@ def engine(tmp_path: Path) -> Iterator[Engine]:
         session.execute(delete(Source))
         session.execute(delete(Competitor))
         acme = Competitor(name="Acme", website="https://acme.test/", tier=CompetitorTier.TOP3)
-        acme.sources = [Source(type=SourceType.PRESS, url=NEWS)]
+        acme.sources = [Source(type=SourceType.HOMEPAGE, url=NEWS)]
         session.add(acme)
     yield engine
     engine.dispose()
@@ -77,8 +77,8 @@ def _signal(url: str = "https://acme.test/news/sao-paulo") -> ExtractedSignal:
     return ExtractedSignal(
         type=SignalType.PRESS_RELEASE,
         title="Acme opens an office in São Paulo",
-        summary="Acme announced a new office in São Paulo. It will serve Brazilian labs.",
-        relevance="Direct presence in Brazil, myLIMS's home market.",
+        summary="Acme announced a new office in São Paulo. It is its first store in Brazil.",
+        relevance="A new store in a market where Sephora is growing.",
         url=url,
     )
 
@@ -124,7 +124,7 @@ def test_meaningful_change_creates_signals(engine: Engine) -> None:
 
     prompt = extractor.prompts[0]
     assert "Competitor: Acme (top3 competitor)" in prompt
-    assert f"Page: press {NEWS}" in prompt
+    assert f"Page: homepage {NEWS}" in prompt
     assert f"+{NEW}" in prompt and f" {OLD}" in prompt
 
     [signal] = _signals(engine)
@@ -189,3 +189,24 @@ def test_schema_rejects_unknown_types_and_fields() -> None:
         )
     with pytest.raises(ValueError):
         Extraction.model_validate({"meaningful_change": True, "signals": [], "extra": 1})
+
+
+def test_first_listing_snapshot_sends_its_newest_items(engine: Engine) -> None:
+    with Session(engine) as session, session.begin():
+        session.scalars(select(Source)).one().type = SourceType.PRESS
+    _add_snapshots(engine, f"{NEW}\n{OLD}")
+    extractor = FakeExtractor(Extraction(meaningful_change=True, signals=[_signal()]))
+    assert _analyze(engine, extractor) == [Status.SIGNALS]
+    [prompt] = extractor.prompts
+    assert "for the first time" in prompt
+    assert f"+{NEW}\n+{OLD}" in prompt
+    assert [s.title for s in _signals(engine)] == ["Acme opens an office in São Paulo"]
+
+
+def test_first_listing_snapshot_without_items_is_a_baseline(engine: Engine) -> None:
+    with Session(engine) as session, session.begin():
+        session.scalars(select(Source)).one().type = SourceType.JOBS
+    _add_snapshots(engine, "(no items)")
+    extractor = FakeExtractor()
+    assert _analyze(engine, extractor) == [Status.BASELINE]
+    assert extractor.prompts == []

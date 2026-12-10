@@ -1,14 +1,13 @@
 """Approving or rejecting a recommendation and closing the loop: `scout approve` (Step 8).
 
-Approving a proposed recommendation builds the ClickUp task for it (action, evidence,
-scores and priority) and the tag for each HubSpot campaign its evidence cites, so results
-can be traced back to it. The dashboard's approve button (Step 10) calls the same code.
+Approving a proposed recommendation builds the task for the marketing team's task board
+(action, evidence, scores and priority) and a tag for each campaign its evidence cites, so
+the campaign's later results can be traced back to it. The dashboard's approve button
+(Step 10) calls the same code.
 
-For the hackathon both run as a dry run: they are returned and printed, never sent. The
-recommendations are built on the synthetic demo dataset, so a real ClickUp task would
-be work nobody should do, and its campaign names do not exist in HubSpot. Without a
-real task, `clickup_task_id` stays empty. Measuring the effect of an executed
-recommendation (items 3 and 4) needs real executions and comes after the hackathon.
+Both run as a dry run: they are returned and shown, never sent to a task board or a
+marketing platform. The recommendations are built on the synthetic demo dataset, so a real
+task would be work nobody should do. Without a real task, `task_id` stays empty.
 """
 
 from dataclasses import dataclass, field
@@ -19,10 +18,9 @@ from sqlalchemy.orm import Session
 
 from scout_ai.db.models import Campaign, Recommendation, RecommendationStatus
 
-CLICKUP_TAG = "scout-ai"
+TASK_TAG = "scout-ai"
 DEMO_NOTE = (
-    "Built on synthetic demo data generated from real patterns: it shows that the "
-    "system works, not what the business should do."
+    "Built on synthetic demo data: it shows how the system works, not what the business should do."
 )
 
 
@@ -35,24 +33,20 @@ class RecommendationNotFoundError(ReviewError):
 
 
 @dataclass(frozen=True)
-class ClickUpTask:
-    """The body of `POST /api/v2/list/{list_id}/task` for an approved recommendation."""
+class Task:
+    """The task an approved recommendation becomes on the marketing team's board."""
 
     name: str
-    markdown_description: str
+    description: str  # Markdown
     tags: list[str]
 
     def body(self) -> dict[str, Any]:
-        return {
-            "name": self.name,
-            "markdown_description": self.markdown_description,
-            "tags": self.tags,
-        }
+        return {"name": self.name, "description": self.description, "tags": self.tags}
 
 
 @dataclass(frozen=True)
-class HubSpotTag:
-    """A tag on a HubSpot campaign, linking its results to a recommendation."""
+class CampaignTag:
+    """A tag on a campaign, linking its results to a recommendation."""
 
     campaign: str
     tag: str
@@ -61,8 +55,8 @@ class HubSpotTag:
 @dataclass(frozen=True)
 class Review:
     recommendation: Recommendation
-    task: ClickUpTask | None = None  # only on approval
-    tags: list[HubSpotTag] = field(default_factory=list)
+    task: Task | None = None  # only on approval
+    tags: list[CampaignTag] = field(default_factory=list)
     dry_run: bool = True
 
 
@@ -70,7 +64,7 @@ def recommendation_tag(recommendation: Recommendation) -> str:
     return f"scout-ai-rec-{recommendation.id}"
 
 
-def build_task(recommendation: Recommendation) -> ClickUpTask:
+def build_task(recommendation: Recommendation) -> Task:
     rec = recommendation
     lines = [
         f"**Recommended by Scout AI** (#{rec.id}, priority {rec.priority:.2f})",
@@ -86,14 +80,14 @@ def build_task(recommendation: Recommendation) -> ClickUpTask:
         lines.append(f"- **{label}**: {item['note']}")
         lines.append(f"  - {item['fact']}")
     lines += ["", f"_{DEMO_NOTE}_"]
-    return ClickUpTask(
+    return Task(
         name=rec.action,
-        markdown_description="\n".join(lines),
-        tags=[CLICKUP_TAG, recommendation_tag(rec)],
+        description="\n".join(lines),
+        tags=[TASK_TAG, recommendation_tag(rec)],
     )
 
 
-def campaign_tags(session: Session, recommendation: Recommendation) -> list[HubSpotTag]:
+def campaign_tags(session: Session, recommendation: Recommendation) -> list[CampaignTag]:
     """One tag per stored campaign the evidence cites, in name order."""
     ids = {
         campaign_id
@@ -106,7 +100,7 @@ def campaign_tags(session: Session, recommendation: Recommendation) -> list[HubS
         select(Campaign.name).where(Campaign.id.in_(ids)).order_by(Campaign.name)
     )
     tag = recommendation_tag(recommendation)
-    return [HubSpotTag(name, tag) for name in names]
+    return [CampaignTag(name, tag) for name in names]
 
 
 def _proposed(session: Session, recommendation_id: int) -> Recommendation:

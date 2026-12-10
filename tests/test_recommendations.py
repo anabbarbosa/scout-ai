@@ -63,7 +63,7 @@ def _fill(engine: Engine) -> int:
             [
                 FunnelMetric(
                     period=SEP,
-                    region=Region.BRAZIL,
+                    region=Region.LATIN_AMERICA,
                     channel="Paid Search",
                     campaign="Food Labs Webinar",
                     mqls=60,
@@ -72,60 +72,60 @@ def _fill(engine: Engine) -> int:
                 ),
                 FunnelMetric(
                     period=AUG,
-                    region=Region.BRAZIL,
+                    region=Region.LATIN_AMERICA,
                     channel="Paid Search",
                     campaign="Food Labs Webinar",
                     mqls=50,
                     opportunities=10,
                     deals_won=2,
                 ),
-                FunnelMetric(period=SEP, region=Region.EMEA, channel="Referrals", mqls=10),
+                FunnelMetric(period=SEP, region=Region.OTHER, channel="Referrals", mqls=10),
                 Campaign(
                     name="Food Labs Webinar",
                     channel="Paid Search",
                     first_mql_at=AUG,
                     last_mql_at=date(2026, 9, 30),
                 ),
-                MarketingSpend(period=AUG, region=Region.BRAZIL, amount=Decimal(1000)),
-                MarketingSpend(period=SEP, region=Region.BRAZIL, amount=Decimal(2000)),
+                MarketingSpend(period=AUG, region=Region.LATIN_AMERICA, amount=Decimal(1000)),
+                MarketingSpend(period=SEP, region=Region.LATIN_AMERICA, amount=Decimal(2000)),
             ]
         )
-        labware = _id(session, "LabWare")
+        ulta = _id(session, "Ulta Beauty")
         session.add_all(
             [
                 DealCompetition(
                     deal_id="demo-0001",
-                    competitor_id=labware,
+                    competitor_id=ulta,
                     outcome=DealOutcome.LOST,
                     amount=Decimal(50000),
                     closed_at=date(2026, 9, 12),
                 ),
                 DealCompetition(
                     deal_id="demo-0002",
-                    competitor_id=labware,
+                    competitor_id=ulta,
                     outcome=DealOutcome.WON,
                     closed_at=date(2026, 3, 2),
                 ),
             ]
         )
         recent = Signal(
-            competitor_id=labware,
+            competitor_id=ulta,
             type=SignalType.MESSAGING_CHANGE,
-            title="LabWare targets food labs in Brazil",
-            summary="LabWare's food page now leads with Brazilian regulation.",
-            relevance="Food labs in Brazil, myLIMS's core segment.",
-            url="https://labware.test/food",
+            title="Ulta Beauty doubles points on skincare",
+            summary="Ulta Beauty's rewards page now doubles points on skincare.",
+            relevance="Skincare shoppers in North America, a core Sephora category.",
+            url="https://ulta.test/food",
             detected_at=datetime(2026, 11, 2, tzinfo=UTC),
         )
         session.add_all(
             [
                 recent,
                 Signal(
-                    competitor_id=labware,
+                    competitor_id=ulta,
                     type=SignalType.EVENT,
                     title="Old event",
                     summary="Too old for the context.",
-                    url="https://labware.test/old",
+                    url="https://ulta.test/old",
                     detected_at=datetime(2026, 8, 1, tzinfo=UTC),
                 ),
             ]
@@ -172,17 +172,17 @@ def test_context_lists_stored_facts_with_references(engine: Engine) -> None:
     assert list(context.facts) == [f"S{signal_id}", "R1", "R2", "CH1", "CH2", "K1", "D1"]
 
     brazil = context.facts["R1"]
-    assert brazil.text.startswith("Brazil: Sep 2026 MQLs 60, opportunities 6, deals won 1")
-    assert "cost per MQL $33.33" in brazil.text
+    assert brazil.text.startswith("Latin America: Sep 2026 sign-ups 60, carts 6, new customers 1")
+    assert "cost per sign-up $33.33" in brazil.text
     assert set(brazil.records) == {"funnel_metrics", "marketing_spend"}
     assert len(brazil.records["marketing_spend"]) == 2
-    assert "MQL to opportunity 10%" in context.facts["CH1"].text
-    assert "won 1, lost 1, win rate 50%" in context.facts["D1"].text
-    assert "amount lost to date $50,000" in context.facts["D1"].text
+    assert "sign-up to cart 10%" in context.facts["CH1"].text
+    assert "won from them 1, lost to them 1, switch-in rate 50%" in context.facts["D1"].text
+    assert "yearly spend of shoppers lost $50,000" in context.facts["D1"].text
 
     prompt = context.prompt()
     assert "Internal data: September 2026 (latest month with spend) vs August 2026" in prompt
-    assert f"[S{signal_id}] 2026-11-02 LabWare (top 3), messaging change:" in prompt
+    assert f"[S{signal_id}] 2026-11-02 Ulta Beauty (top 3), messaging change:" in prompt
     assert "Old event" not in prompt  # older than the signal window
 
 
@@ -191,7 +191,9 @@ def test_stores_valid_recommendations_and_rejects_unsupported_ones(engine: Engin
     generator = FakeGenerator(
         Proposal(
             recommendations=[
-                _rec("Publish a food labs page for Brazil", f"[S{signal_id}]", "r1", "D1"),
+                _rec(
+                    "Run a skincare loyalty offer in Latin America", f"[S{signal_id}]", "r1", "D1"
+                ),
                 _rec("Invent a fact", "S999"),
                 _rec("Trust me"),
             ]
@@ -206,17 +208,17 @@ def test_stores_valid_recommendations_and_rejects_unsupported_ones(engine: Engin
 
     with Session(engine) as session:
         [rec] = session.scalars(select(Recommendation)).all()
-    assert rec.action == "Publish a food labs page for Brazil"
+    assert rec.action == "Run a skincare loyalty offer in Latin America"
     assert rec.priority == 3.0  # 4 * 3 / (2 + 2), computed in code
     assert rec.status is RecommendationStatus.PROPOSED
     assert rec.prompt_version == PROMPT_VERSION
     signal, region, deals = rec.evidence
     assert signal["ref"] == f"S{signal_id}"
-    assert signal["url"] == "https://labware.test/food"
+    assert signal["url"] == "https://ulta.test/food"
     assert signal["records"] == {"signals": [signal_id]}
     assert region["ref"] == "R1"
     assert region["url"] is None
-    assert region["fact"].startswith("Brazil:")
+    assert region["fact"].startswith("Latin America:")
     assert deals["kind"] == "competitor_deals"
     assert len(deals["records"]["deals_competition"]) == 2
 
@@ -277,10 +279,10 @@ def test_weekly_summary_shows_the_latest_recommendations(engine: Engine) -> None
     assert "1. **Do it**" in markdown
     assert "Priority 3.00: impact 4, confidence 3, cost 2, effort 2." in markdown
     assert (
-        "   - [LabWare targets food labs in Brazil](https://labware.test/food): "
+        "   - [Ulta Beauty doubles points on skincare](https://ulta.test/food): "
         f"note on S{signal_id}" in markdown
     )
-    assert "   - Brazil funnel and spend: note on R1" in markdown
+    assert "   - Latin America funnel and spend: note on R1" in markdown
 
 
 def test_weekly_summary_without_recommendations(engine: Engine) -> None:

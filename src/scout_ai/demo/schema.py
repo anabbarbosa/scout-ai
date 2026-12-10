@@ -1,4 +1,4 @@
-"""File contract of the demo dataset in data/demo/, shared by synthesize.py and load.py.
+"""File contract of the demo dataset in data/demo/, shared by scenario.py and load.py.
 
 One Parquet file per table, plus manifest.json. Columns mirror the ORM tables without the
 surrogate `id` and timestamps; competitors are referenced by name (resolved to IDs on load)
@@ -8,12 +8,14 @@ and regions by their `Region` value.
 import hashlib
 import json
 from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pyarrow as pa
+import pyarrow.parquet as pq
 
-GENERATOR_VERSION = "1"
+GENERATOR_VERSION = "2"  # 2: beauty-retail scenario (scout demo)
 MANIFEST = "manifest.json"
 
 MONEY = pa.decimal128(14, 2)
@@ -86,3 +88,26 @@ class Manifest:
     def read(cls, directory: Path) -> Manifest:
         data: dict[str, Any] = json.loads((directory / MANIFEST).read_text(encoding="utf-8"))
         return cls(**data)
+
+
+def write_dataset(tables: dict[str, pa.Table], directory: Path, *, seed: int) -> Manifest:
+    """Write one Parquet file per table plus manifest.json to `directory`."""
+    if set(tables) != set(TABLES):
+        raise ValueError(f"Expected tables {sorted(TABLES)}, got {sorted(tables)}.")
+    directory.mkdir(parents=True, exist_ok=True)
+    hashes: dict[str, str] = {}
+    for table in TABLES:
+        if not tables[table].schema.equals(SCHEMAS[table]):
+            raise ValueError(f"Table {table} does not match its schema.")
+        path = parquet_path(directory, table)
+        pq.write_table(tables[table], path)
+        hashes[table] = sha256(path)
+    manifest = Manifest(
+        generated_at=datetime.now(UTC).isoformat(timespec="seconds"),
+        seed=seed,
+        generator_version=GENERATOR_VERSION,
+        row_counts={t: tables[t].num_rows for t in TABLES},
+        sha256=hashes,
+    )
+    manifest.write(directory)
+    return manifest

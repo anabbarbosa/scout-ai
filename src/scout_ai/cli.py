@@ -1,5 +1,5 @@
-"""Command-line entry points: db-setup, collect, fetch, load, analyze, recommend, approve,
-reject, report, serve, pages."""
+"""Command-line entry points: db-setup, collect, demo, load, analyze, recommend,
+approve, reject, report, serve, pages."""
 
 import argparse
 import sys
@@ -53,49 +53,20 @@ def collect() -> int:
     return 1 if totals[Status.FAILED] else 0
 
 
-def fetch() -> int:
-    """Read HubSpot and the Marketing CSVs, write the synthetic demo dataset (guide Step 5)."""
+def demo() -> int:
+    """Write the synthetic beauty-retail demo dataset to data/demo/ (guide Step 5)."""
     from pathlib import Path
 
     from scout_ai.config import get_settings
-    from scout_ai.demo.synthesize import compare, synthesize, write_dataset
-    from scout_ai.integrations import marketing_csv
-    from scout_ai.integrations.hubspot import fetch_deals
+    from scout_ai.demo.scenario import generate
+    from scout_ai.demo.schema import write_dataset
 
     settings = get_settings()
-    if settings.hubspot_token is None:
-        print("fetch: set HUBSPOT_TOKEN in .env", file=sys.stderr)
-        return 1
-    raw_dir = Path(settings.raw_data_dir)
-    try:
-        spend_csv = marketing_csv.find_export(raw_dir, marketing_csv.SPEND_PATTERN)
-        mql_csv = marketing_csv.find_export(raw_dir, marketing_csv.MQL_PATTERN)
-    except marketing_csv.MarketingCSVError as error:
-        print(f"fetch: {error}", file=sys.stderr)
-        return 1
-    spend = marketing_csv.read_spend(spend_csv)
-    mqls = marketing_csv.read_mqls(mql_csv)
-    if not spend:
-        print(f"fetch: no spend rows in {spend_csv.name}", file=sys.stderr)
-        return 1
-    # Same period as the Marketing exports, so funnel and spend cover the same months.
-    since = min(row.period for row in spend)
-    deals = fetch_deals(settings.hubspot_token.get_secret_value(), since=since)
-
-    tables = synthesize(deals, spend, mqls, seed=settings.demo_seed)
-    manifest = write_dataset(tables, Path(settings.demo_data_dir), seed=settings.demo_seed)
-    print(f"Read {len(deals)} deals, {len(mqls)} MQLs and {len(spend)} spend rows since {since}.")
+    manifest = write_dataset(
+        generate(settings.demo_seed), Path(settings.demo_data_dir), seed=settings.demo_seed
+    )
     print(f"Wrote {settings.demo_data_dir}: " + _counts(manifest.row_counts))
-
-    checks = compare(deals, spend, mqls, tables)
-    print("\nSynthetic vs real (percentage points):")
-    for check in checks:
-        mark = "ok  " if check.ok else "FAIL"
-        rule = f"tolerance {check.tolerance_pp:.1f}" + (
-            ", must differ" if check.must_differ else ""
-        )
-        print(f"  {mark} {check.metric:<45} diff {check.diff_pp:+.1f}  ({rule})")
-    return 0 if all(check.ok for check in checks) else 1
+    return 0
 
 
 def load() -> int:
@@ -180,7 +151,7 @@ def recommend() -> int:
 
 
 def approve(recommendation_id: int) -> int:
-    """Approve a recommendation; show its ClickUp task and HubSpot tags (Step 8, dry run)."""
+    """Approve a recommendation; show its task and campaign tags (Step 8, dry run)."""
     from sqlalchemy.orm import Session
 
     from scout_ai.db.session import get_engine
@@ -195,18 +166,18 @@ def approve(recommendation_id: int) -> int:
             return 1
         print(f"Approved #{recommendation_id}: {review.recommendation.action}")
         if review.task is not None:
-            print("\nDry run, ClickUp task that would be created:")
+            print("\nDry run, task that would be created:")
             print(f"  name: {review.task.name}")
             print(f"  tags: {', '.join(review.task.tags)}")
             print("  description:")
-            for line in review.task.markdown_description.splitlines():
+            for line in review.task.description.splitlines():
                 print(f"    {line}" if line else "")
         if review.tags:
-            print("\nDry run, HubSpot campaigns that would be tagged:")
+            print("\nDry run, campaigns that would be tagged:")
             for tag in review.tags:
                 print(f"  {tag.campaign}: {tag.tag}")
         else:
-            print("\nNo campaign in the evidence: no HubSpot tag.")
+            print("\nNo campaign in the evidence: no campaign tag.")
     return 0
 
 
@@ -279,7 +250,7 @@ def pages(out: str) -> int:
 COMMANDS: dict[str, Callable[..., int]] = {
     "db-setup": db_setup,
     "collect": collect,
-    "fetch": fetch,
+    "demo": demo,
     "load": load,
     "analyze": analyze,
     "recommend": recommend,

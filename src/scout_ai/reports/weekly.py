@@ -42,16 +42,17 @@ RECOMMENDATIONS_LABEL = (
     "business should do."
 )
 DEMO_LABEL = (
-    "Internal numbers in this summary come from the synthetic demo dataset, generated "
-    "from real HubSpot and Marketing patterns: they show how the report works, not the "
-    "real business. Competitor signals are real."
+    "Scout AI for Sephora is an independent portfolio concept, not affiliated with or "
+    "endorsed by Sephora. Internal numbers in this summary (funnel, spend, shopper "
+    "switching) come from a synthetic dataset: they show how the report works, not "
+    "Sephora's business. Competitor signals come from the rivals' public websites."
 )
 REGION_LABELS = {
     Region.NORTH_AMERICA: "North America",
-    Region.BRAZIL: "Brazil",
-    Region.LATAM: "Latam",
-    Region.EMEA: "EMEA",
-    Region.APAC: "APAC",
+    Region.EUROPE: "Europe",
+    Region.MIDDLE_EAST: "Middle East",
+    Region.ASIA_PACIFIC: "Asia-Pacific",
+    Region.LATIN_AMERICA: "Latin America",
     Region.OTHER: "Other",
 }
 
@@ -75,7 +76,7 @@ class FunnelCounts:
 
     @property
     def cac(self) -> Decimal | None:
-        """Marketing spend per deal won."""
+        """Marketing spend per new customer."""
         return _ratio(self.spend, self.deals_won)
 
 
@@ -327,7 +328,7 @@ def render_markdown(report: WeeklyReport) -> str:
     lines += _render_signals(report)
     lines += _render_recommendations(report)
     if report.month is None:
-        lines += ["## Funnel, spend and competitive deals", "", "No internal data loaded yet."]
+        lines += ["## Funnel, spend and shopper switching", "", "No internal data loaded yet."]
         return "\n".join(lines) + "\n"
     for table in tables(report):
         lines += _render_table(table)
@@ -408,19 +409,18 @@ def region_table(report: WeeklyReport) -> Table:
         f"Funnel and spend by region ({_period(report)})",
         [
             "Region",
-            "MQLs",
-            "Opportunities",
-            "Deals won",
+            "Sign-ups",
+            "Carts",
+            "New customers",
             "Spend",
-            "Cost per MQL",
-            "Opps per $1k",
+            "Cost per sign-up",
+            "Carts per $1k",
             "Marketing CAC",
         ],
         rows,
         "Each cell shows this month, then the change against the previous month. Spend is "
-        "only known per region. Leads and SQLs are not tracked yet, so the funnel starts at "
-        "MQLs. Pipeline value per dollar is not available (opportunity amounts are not "
-        "stored), so opportunities per $1,000 of spend stand in for it.",
+        "only known per region. The funnel follows shoppers from a loyalty sign-up to a "
+        "first cart and a first order; Marketing CAC is spend per new customer.",
         total_row=True,
     )
 
@@ -454,10 +454,10 @@ def channel_table(report: WeeklyReport) -> Table:
         )
     return Table(
         f"Funnel by channel ({_period(report)})",
-        ["Channel", "MQLs", "Opportunities", "Deals won", "MQL to opportunity"],
+        ["Channel", "Sign-ups", "Carts", "New customers", "Sign-up to cart"],
         rows,
-        "Opportunities and deals are counted in the month they were created or won, so a "
-        "channel can show opportunities in a month with no MQLs.",
+        "Carts and new customers are counted in the month they happened, so a channel can "
+        "show carts in a month with no sign-ups.",
     )
 
 
@@ -480,15 +480,15 @@ def competitor_table(report: WeeklyReport) -> Table:
             ]
         )
     return Table(
-        f"Deals against competitors (closed in {month:%B %Y}, and {month:%Y} to date)",
+        f"Shoppers switching with each rival ({month:%B %Y}, and {month:%Y} to date)",
         [
             "Competitor",
-            "Won (month)",
-            "Lost (month)",
-            "Won (YTD)",
-            "Lost (YTD)",
-            "Win rate (YTD)",
-            "Open now",
+            "Won from (month)",
+            "Lost to (month)",
+            "Won from (YTD)",
+            "Lost to (YTD)",
+            "Switch-in rate (YTD)",
+            "Shop at both",
         ],
         rows,
     )

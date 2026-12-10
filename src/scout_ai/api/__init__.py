@@ -8,23 +8,21 @@ There is no login: `scout serve` listens on localhost only, and the team drives 
 dashboard during the demo.
 """
 
-import json
 from collections import defaultdict
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Iterator
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from scout_ai import __version__
-from scout_ai.aliases import mask, real_name
 from scout_ai.db.models import (
     Campaign,
     Competitor,
@@ -43,7 +41,7 @@ from scout_ai.reports.weekly import DEMO_LABEL, REGION_LABELS, FunnelCounts
 from scout_ai.review import RecommendationNotFoundError, ReviewError, approve, reject
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
-DEMO_BANNER = "Synthetic demo data, generated from real patterns"
+DEMO_BANNER = "Portfolio concept · synthetic internal data, real competitor signals"
 
 Row = dict[str, Any]
 
@@ -61,7 +59,6 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     app = FastAPI(title="Scout AI", version=__version__, docs_url="/api/docs", openapi_url=None)
     app.state.engine = engine
     app.include_router(_router())
-    app.middleware("http")(_mask_competitors)
 
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:
@@ -77,19 +74,6 @@ def _session(request: Request) -> Iterator[Session]:
 
 
 DB = Annotated[Session, Depends(_session)]
-
-
-async def _mask_competitors(
-    request: Request, call_next: Callable[[Request], Awaitable[Response]]
-) -> Response:
-    """API answers use fictional competitor names and no competitor links (`scout_ai.aliases`)."""
-    response = await call_next(request)
-    if not request.url.path.startswith("/api/") or not response.headers.get(
-        "content-type", ""
-    ).startswith("application/json"):
-        return response
-    body = b"".join([chunk async for chunk in response.body_iterator])  # type: ignore[attr-defined]
-    return JSONResponse(mask(json.loads(body)), status_code=response.status_code)
 
 
 def _router() -> APIRouter:
@@ -143,7 +127,7 @@ def _router() -> APIRouter:
     ) -> list[Row]:
         query = select(Signal, Competitor).join(Competitor)
         if competitor:
-            query = query.where(Competitor.name == real_name(competitor))
+            query = query.where(Competitor.name == competitor)
         if signal_type:
             query = query.where(Signal.type == signal_type)
         if since:
@@ -336,8 +320,8 @@ def _router() -> APIRouter:
         return {
             "recommendation": _recommendation(result.recommendation),
             "dry_run": result.dry_run,
-            "clickup_task": result.task.body() if result.task else None,
-            "hubspot_tags": [{"campaign": t.campaign, "tag": t.tag} for t in result.tags],
+            "task": result.task.body() if result.task else None,
+            "campaign_tags": [{"campaign": t.campaign, "tag": t.tag} for t in result.tags],
         }
 
     @api.get("/notifications")
@@ -374,7 +358,7 @@ def _recommendation(rec: Recommendation) -> Row:
         "effort": rec.effort,
         "confidence": rec.confidence,
         "evidence": rec.evidence,
-        "clickup_task_id": rec.clickup_task_id,
+        "task_id": rec.task_id,
         "created_at": rec.created_at.isoformat(),
     }
 

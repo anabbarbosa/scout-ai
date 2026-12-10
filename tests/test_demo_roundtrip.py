@@ -1,4 +1,4 @@
-"""guide Step 5 "Done when": the files `scout fetch` writes load into the same tables anywhere."""
+"""guide Step 5 "Done when": the files `scout demo` writes load into the same tables anywhere."""
 
 from pathlib import Path
 
@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from scout_ai.db.setup import setup_database
 from scout_ai.demo.load import MODELS, load_dataset
-from scout_ai.demo.synthesize import synthesize, write_dataset
-from tests.test_demo_synthesize import _deals, _mqls, _spend
+from scout_ai.demo.scenario import generate
+from scout_ai.demo.schema import write_dataset
 
 
 def _engine(path: Path) -> Engine:
@@ -26,8 +26,7 @@ def _counts(engine: Engine) -> dict[str, int]:
 
 
 def test_written_dataset_loads_the_same_tables_on_two_machines(tmp_path: Path) -> None:
-    tables = synthesize(_deals(), _spend(), _mqls(), seed=42)
-    manifest = write_dataset(tables, tmp_path / "demo", seed=42)
+    manifest = write_dataset(generate(42), tmp_path / "demo", seed=42)
 
     engines = [_engine(tmp_path / "a.db"), _engine(tmp_path / "b.db")]
     for engine in engines:
