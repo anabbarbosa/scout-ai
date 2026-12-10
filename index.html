@@ -5,57 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Scout AI · Sephora concept</title>
   <meta name="description" content="Scout AI: competitive intelligence for beauty retail. Independent portfolio concept, not affiliated with or endorsed by Sephora.">
+  <!-- Fraunces and DM Sans; offline the page falls back to Georgia and the system sans. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&amp;family=DM+Sans:wght@400;500;700&amp;display=swap">
   <link rel="stylesheet" href="static/app.css">
   <script type="module" src="static/app.js"></script>
 </head>
 <body>
-  <div class="app">
-    <aside class="sidebar">
+  <header class="masthead">
+    <div class="mast-inner">
       <a class="brand" href="#/overview" aria-label="Scout AI for Sephora, a portfolio concept, overview">
-        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-          <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2.2"/>
-          <circle cx="16" cy="16" r="5" fill="none" stroke="currentColor" stroke-width="2.2" opacity=".55"/>
-          <circle cx="24.5" cy="8.5" r="3.2" class="dot-a"/>
-          <circle cx="16" cy="16" r="1.8" class="dot-b"/>
-        </svg>
-        <span class="brand-text">
-          <span class="brand-name">Scout AI</span>
-          <span class="brand-product">for Sephora</span>
-        </span>
+        <img class="brand-logo" src="static/brand/sephora-logo.svg" alt="Sephora">
+        <span class="brand-pill">Scout AI</span>
       </a>
       <nav id="nav" aria-label="Views">
-        <div class="nav-group">Market</div>
-        <a href="#/overview" data-view="overview">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9M12 12l6-6M12 3v3"/></svg>Overview</a>
-        <a href="#/competitors" data-view="competitors">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Competitors</a>
-        <a href="#/signals" data-view="signals">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l3-8 6 16 3-8h4"/></svg>Signals</a>
-        <div class="nav-group">Sephora's numbers</div>
-        <a href="#/funnel" data-view="funnel">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg>Funnel</a>
-        <a href="#/spend" data-view="spend">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Spend</a>
-        <div class="nav-group">Act</div>
-        <a href="#/plays" data-view="plays">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l7-5 7 5V3z"/></svg>Plays <span id="plays-count" class="count" hidden></span></a>
-        <a href="#/briefings" data-view="briefings">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg>Weekly briefings <span id="badge" class="badge" hidden>new</span></a>
+        <a href="#/overview" data-view="overview">Overview</a>
+        <a href="#/competitors" data-view="competitors">Rivals</a>
+        <a href="#/signals" data-view="signals">Signals</a>
+        <a href="#/funnel" data-view="funnel">Funnel</a>
+        <a href="#/spend" data-view="spend">Spend</a>
+        <a href="#/plays" data-view="plays">Plays <span id="plays-count" class="count" hidden></span></a>
+        <a href="#/briefings" data-view="briefings">Briefings <span id="badge" class="badge" hidden>new</span></a>
       </nav>
-      <div class="sidebar-foot">Independent portfolio concept. Not affiliated with or endorsed by Sephora; internal numbers are synthetic.</div>
-    </aside>
-    <div class="shell">
-      <header class="topbar">
-        <div class="topbar-left">
-          <!-- Sephora logo: src/scout_ai/web/brand/sephora-logo.svg; hidden while the file is missing. -->
-          <img class="brand-logo" src="static/brand/sephora-logo.svg" alt="Sephora" onerror="this.remove()">
-          <div id="crumb" class="crumb"></div>
-        </div>
-        <div class="banner" role="note" id="banner">Portfolio concept · synthetic internal data</div>
-      </header>
-      <main id="view" aria-live="polite"></main>
     </div>
+    <div class="banner" role="note" id="banner">Portfolio concept · synthetic internal data</div>
+  </header>
+  <div class="shell">
+    <div id="crumb" class="crumb"></div>
+    <main id="view" aria-live="polite"></main>
   </div>
+  <footer class="site-foot">Independent portfolio concept. Not affiliated with or endorsed by Sephora; internal numbers are synthetic. Logos belong to their owners.</footer>
   <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 </body>
 </html>

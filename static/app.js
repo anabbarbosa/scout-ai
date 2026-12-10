@@ -3,7 +3,7 @@
 // Every text from the API goes in through textContent; only the summaries' Markdown is
 // rendered to HTML, by a renderer that escapes everything first.
 
-import { funnelShape, lineChart, orbit, SERIES, sparkline, stackedBars } from "./charts.js";
+import { funnelShape, lineChart, orbitCards, SERIES, sparkline, stackedBars } from "./charts.js";
 import { DIMENSIONS, PROFILES, SEPHORA } from "./competitors.js";
 import { renderMarkdown } from "./markdown.js";
 
@@ -81,9 +81,21 @@ function compColor(name) {
   return index >= 0 ? `var(--c-${(index % 5) + 1})` : "var(--accent)";
 }
 
-function comp(name, linked = true) {
-  const inner = [h("span", { class: "dot", style: `--c:${compColor(name)}` }), name];
-  return linked ? h("a", { class: "comp", href: hashFor(name), style: "text-decoration:none" }, inner) : h("span", { class: "comp" }, inner);
+// A rival as its logo on a small white chip (the name stays as the image's alt text and the
+// tooltip), or a colored dot and its name when there is no logo.
+function logoChip(name, size = "") {
+  const logo = PROFILES[name]?.logo;
+  if (!logo) return [h("span", { class: "dot", style: `--c:${compColor(name)}` }), name];
+  return h(
+    "span",
+    { class: `logo-chip ${size}`.trim(), style: `--c:${compColor(name)}` },
+    h("img", { src: `static/brand/${logo}`, alt: name, "data-brand": slug(name) }),
+  );
+}
+
+function comp(name, linked = true, size = "") {
+  const inner = logoChip(name, size);
+  return linked ? h("a", { class: "comp", href: hashFor(name), title: name }, inner) : h("span", { class: "comp", title: name }, inner);
 }
 
 function delta(now, before, { upIsGood = true } = {}) {
@@ -283,7 +295,7 @@ async function overview() {
     proposed.length ? h("a", { href: "#/plays" }, `${proposed.length} ${proposed.length === 1 ? "play is" : "plays are"} waiting for you →`) : "Nothing is waiting for review.",
   );
   const orbitBox = h("div", { class: "orbit" });
-  const stat = (value, text) => h("div", { class: "stat" }, h("div", { class: "value" }, value), h("div", { class: "label" }, text));
+  const stat = (value, text, dark) => h("div", { class: dark ? "stat-card dark" : "stat-card" }, h("div", { class: "value" }, value), h("div", { class: "label" }, text));
 
   const theirMoves = signalsList.length
     ? h(
@@ -293,8 +305,8 @@ async function overview() {
           h(
             "a",
             { class: "row", href: `#/signals?competitor=${encodeURIComponent(s.competitor)}&days=all` },
-            h("span", { class: "dot", style: `--c:${compColor(s.competitor)}` }),
-            h("span", { class: "row-main" }, h("span", { class: "row-title" }, s.title), h("span", { class: "row-sub" }, `${s.competitor} · ${label(s.type)}`)),
+            comp(s.competitor, false, "sm"),
+            h("span", { class: "row-main" }, h("span", { class: "row-title" }, s.title), h("span", { class: "row-sub" }, label(s.type))),
             h("span", { class: "row-end" }, day(s.detected_at)),
           ),
         ),
@@ -351,18 +363,28 @@ async function overview() {
       h(
         "div",
         { class: "intro-text" },
-        h("p", { class: "kicker" }, `Week of ${day(new Date().toISOString().slice(0, 10))}`),
-        h("h1", { class: "headline" }, "Where Sephora stands ", h("em", {}, "against its rivals")),
+        h("p", { class: "kicker" }, `✦ Week of ${day(new Date().toISOString().slice(0, 10))}`),
+        h("h1", { class: "headline" }, "Sephora's rivals, ", h("em", {}, "beautifully mapped")),
         story,
         h(
           "div",
-          { class: "stats" },
+          { class: "stat-cards" },
           stat(won + lost ? pct(won / (won + lost)) : "–", "of switchers chose Sephora"),
           stat(int.format(open), "shoppers shop at both"),
+          stat(int.format(proposed.length), proposed.length === 1 ? "play to review" : "plays to review", true),
         ),
+        h("a", { class: "btn-cta", href: "#/plays" }, "See what to do next →"),
       ),
       orbitBox,
     ),
+    proposed[0] &&
+      h(
+        "a",
+        { class: "top-play", href: `#/plays?focus=${proposed[0].id}` },
+        h("span", { class: "top-play-tag" }, `Top play ${proposed[0].priority.toFixed(1)}`),
+        h("span", { class: "top-play-text" }, proposed[0].action),
+        h("span", { class: "top-play-go" }, "Review"),
+      ),
     h(
       "div",
       { class: "columns" },
@@ -402,14 +424,16 @@ async function overview() {
 // The landscape as an orbit around Sephora: the closer a rival sits, the more switching
 // shoppers it takes from Sephora; the bigger its dot, the more shoppers shop at both.
 function drawOrbit(container, competitors, deals) {
-  orbit(container, {
+  orbitCards(container, {
     center: "Sephora",
+    centerLogo: "static/brand/sephora-logo.svg",
     items: competitors.map((c) => {
       const d = deals.competitors.find((x) => x.competitor === c.name);
       const closed = d ? d.won + d.lost : 0;
       return {
         name: c.name,
         color: compColor(c.name),
+        logo: PROFILES[c.name]?.logo ? `static/brand/${PROFILES[c.name].logo}` : null,
         // 0 = Sephora always loses (inner ring), 1 = always wins; not in the panel sits outside
         closeness: closed ? d.win_rate : null,
         size: d ? d.open : 0,
@@ -649,7 +673,7 @@ async function signals(params) {
       segmented("Period", [["7", "7 days"], ["30", "30 days"], ["90", "90 days"], ["all", "All"]], days, (v) => go({ days: v })),
       segmented(
         "Competitor",
-        [["", "All"], ...list.map((c) => [c.name, c.name, h("span", { class: "dot", style: `--c:${compColor(c.name)}` })])],
+        [["", "All"], ...list.map((c) => [c.name, PROFILES[c.name]?.logo ? "" : c.name, PROFILES[c.name]?.logo ? logoChip(c.name, "sm") : h("span", { class: "dot", style: `--c:${compColor(c.name)}` })])],
         competitor,
         (v) => go({ competitor: v }),
       ),
@@ -1076,6 +1100,7 @@ async function route() {
   const sub = rest.length ? decodeURIComponent(rest.join("/")) : null;
   document.querySelectorAll("#nav a").forEach((a) => a.setAttribute("aria-current", a.dataset.view === name ? "page" : "false"));
   view.style.opacity = "0.4";
+  view.classList.remove("enter");
   try {
     meta = meta || (await api("/meta"));
     document.getElementById("banner").textContent = meta.banner;
@@ -1087,9 +1112,21 @@ async function route() {
     render(head(null, "Something went wrong"), h("p", { class: "error" }, error.message));
   } finally {
     view.style.opacity = "";
+    void view.offsetWidth; // restart the enter animation
+    view.classList.add("enter");
   }
   if (!new URLSearchParams(search || "").get("focus")) window.scrollTo(0, 0);
 }
+
+// A small press-and-pop on the menu item that was clicked.
+document.getElementById("nav").addEventListener("click", (event) => {
+  const link = event.target.closest("a");
+  if (!link) return;
+  link.classList.remove("tap");
+  void link.offsetWidth;
+  link.classList.add("tap");
+  link.addEventListener("animationend", () => link.classList.remove("tap"), { once: true });
+});
 
 window.addEventListener("hashchange", route);
 route();

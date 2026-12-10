@@ -1,6 +1,6 @@
-// Inline-SVG charts, no library: smooth line chart (draws itself in, crosshair, focusable
-// legend, labels at the line ends), stacked bars that grow in, an organic funnel, sparklines
-// and the competitor orbit. Labels go in with textContent, never as HTML.
+// Charts, no library: smooth line chart (draws itself in, crosshair, focusable legend,
+// labels at the line ends), stacked bars that grow in, an organic funnel, sparklines and
+// the rival orbit of floating cards. Labels go in with textContent, never as HTML.
 
 const NS = "http://www.w3.org/2000/svg";
 export const SERIES = ["--series-1", "--series-2", "--series-3", "--series-4", "--series-5", "--series-6"];
@@ -298,53 +298,83 @@ export function sparkline(values, color = "--series-1") {
   return svg;
 }
 
-// A hand-drawn-looking ring: a circle whose radius wobbles a little, so the map feels sketched.
-function wobble(cx, cy, r, seed) {
-  let d = "";
-  for (let i = 0; i <= 96; i++) {
-    const a = (i / 96) * Math.PI * 2;
-    const rr = r * (1 + 0.018 * Math.sin(3 * a + seed) + 0.012 * Math.sin(5 * a + seed * 2.3));
-    d += `${i ? "L" : "M"}${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`;
-  }
-  return `${d}Z`;
-}
-
-// items: [{name, color (css value), closeness 0..1 or null, size, detail, fresh, href}]
-export function orbit(container, { center, items }) {
+// The Blush orbit: soft concentric discs around a breathing center, each rival a floating
+// card with its logo and numbers. The closer a card sits to the center, the more switching
+// shoppers that rival takes; the bigger its dot, the more shoppers shop at both.
+// items: [{name, color (css value), logo (url or null), closeness 0..1 or null, size, detail, fresh, href}]
+export function orbitCards(container, { center, centerLogo, items }) {
   container.replaceChildren();
-  const W = 460, H = 420, cx = W / 2, cy = H / 2;
-  const inner = 70, outer = 165, unknown = 192;
-  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Competitors around ${center}: closer means it takes more shoppers from the center` });
+  container.classList.add("orbit-cards");
+  const stage = document.createElement("div");
+  stage.className = "orbit-stage";
+  stage.setAttribute("role", "img");
+  stage.setAttribute("aria-label", `Rivals around ${center}: closer means it takes more shoppers from ${center}`);
+  for (const part of ["ring", "disc-outer", "disc-inner"]) {
+    const node = document.createElement("div");
+    node.className = `orbit-${part}`;
+    node.setAttribute("aria-hidden", "true");
+    stage.append(node);
+  }
+  const note = document.createElement("span");
+  note.className = "orbit-note outer";
+  note.setAttribute("aria-hidden", "true");
+  note.textContent = `${center} wins`;
+  stage.append(note);
 
-  el("path", { d: wobble(cx, cy, inner + 8, 1.3), class: "orbit-zone" }, svg);
-  [[inner + 8, 1.3], [(inner + outer) / 2, 2.1], [outer, 0.4]].forEach(([r, s]) => el("path", { d: wobble(cx, cy, r, s), class: "orbit-ring" }, svg));
-  el("path", { d: wobble(cx, cy, unknown, 3.2), class: "orbit-ring dashed" }, svg);
-  el("text", { x: cx, y: cy - inner - 14, class: "orbit-note", "text-anchor": "middle" }, svg).textContent = "rival wins";
-  el("text", { x: cx, y: cy - outer + 14, class: "orbit-note", "text-anchor": "middle" }, svg).textContent = `${center} wins`;
-  el("text", { x: cx, y: cy + unknown + 16, class: "orbit-note", "text-anchor": "middle" }, svg).textContent = "not in the switching panel yet";
-
-  el("circle", { cx, cy, r: 34, class: "orbit-core" }, svg);
-  el("text", { x: cx, y: cy + 5, class: "orbit-core-label", "text-anchor": "middle" }, svg).textContent = center;
+  const core = document.createElement("div");
+  core.className = "orbit-center";
+  if (centerLogo) {
+    const img = document.createElement("img");
+    img.src = centerLogo;
+    img.alt = center;
+    core.append(img);
+  } else core.textContent = center;
+  stage.append(core);
 
   const biggest = Math.max(1, ...items.map((item) => item.size || 0));
   items.forEach((item, i) => {
     const angle = -Math.PI / 2 + 0.55 + (i * Math.PI * 2) / items.length;
-    const r = item.closeness == null ? unknown : inner + 14 + item.closeness * (outer - inner - 14);
-    const x = cx + r * Math.cos(angle), y = cy + r * Math.sin(angle);
-    const dot = 5 + Math.sqrt((item.size || 0) / biggest) * 13; // area follows the size
-    const link = el("a", { href: item.href, class: "orbit-item" }, svg);
+    // Radius as a share of the stage's half width: inner disc 0.3, outer ring 0.82.
+    const r = item.closeness == null ? 0.9 : 0.34 + item.closeness * 0.48;
+    const x = Math.min(86, Math.max(14, 50 + r * 50 * Math.cos(angle)));
+    const y = Math.min(90, Math.max(10, 50 + r * 50 * Math.sin(angle)));
+
+    const link = document.createElement("a");
+    link.className = "orbit-card";
+    link.href = item.href;
+    link.style.left = `${x}%`;
+    link.style.top = `${y}%`;
     link.style.setProperty("--c", item.color);
-    el("line", { x1: cx, y1: cy, x2: x, y2: y, class: "orbit-tether" }, link);
-    if (item.fresh) el("circle", { cx: x, cy: y, r: dot + 4, class: "orbit-pulse" }, link);
-    el("circle", { cx: x, cy: y, r: dot, class: "orbit-dot" }, link);
-    const right = x >= cx;
-    const tx = x + (right ? dot + 8 : -dot - 8);
-    el("text", { x: tx, y: y - 1, "text-anchor": right ? "start" : "end", class: "orbit-name" }, link).textContent = item.name;
-    el("text", { x: tx, y: y + 13, "text-anchor": right ? "start" : "end", class: "orbit-detail" }, link).textContent = item.detail;
-    link.addEventListener("pointermove", (event) =>
-      showTooltip(event, item.name, [{ name: item.fresh ? `${item.detail} · ${item.fresh} new this week` : item.detail, color: "--accent", value: "" }]),
-    );
-    link.addEventListener("pointerleave", hideTooltip);
+    link.style.setProperty("--delay", `${(i * 0.7).toFixed(1)}s`);
+    link.title = item.fresh ? `${item.name}: ${item.detail} · ${item.fresh} new this week` : `${item.name}: ${item.detail}`;
+
+    const body = document.createElement("span");
+    body.className = "orbit-card-body";
+    const dot = document.createElement("span");
+    dot.className = item.fresh ? "orbit-dot fresh" : "orbit-dot";
+    dot.style.setProperty("--s", `${(8 + Math.sqrt((item.size || 0) / biggest) * 12).toFixed(1)}px`);
+    const head = document.createElement("span");
+    head.className = "orbit-card-head";
+    head.append(dot);
+    if (item.logo) {
+      const img = document.createElement("img");
+      img.src = item.logo;
+      img.alt = item.name;
+      head.append(img);
+    } else {
+      const name = document.createElement("strong");
+      name.textContent = item.name;
+      head.append(name);
+    }
+    const detail = document.createElement("span");
+    detail.className = "orbit-card-detail";
+    detail.textContent = item.detail;
+    body.append(head, detail);
+    link.append(body);
+    stage.append(link);
   });
-  container.appendChild(svg);
+  const caption = document.createElement("p");
+  caption.className = "orbit-caption";
+  caption.textContent = `Closer to ${center}: the rival takes more switching shoppers. Bigger dot: more shoppers shop at both.`;
+  container.append(stage, caption);
 }
